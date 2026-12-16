@@ -263,7 +263,9 @@ def words_to_vtt(words):
     for w in words or []:
         if not isinstance(w, dict):
             continue
-        text = w.get("text") or w.get("word") or ""
+        # The gateway emits per-word timing under "token"; older shapes use
+        # "text"/"word". Accept all three so VTT is never skipped on a field-name mismatch.
+        text = w.get("token") or w.get("text") or w.get("word") or ""
         if not isinstance(text, str) or not text:
             continue
         start = w.get("start")
