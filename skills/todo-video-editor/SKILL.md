@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "按 OpenFilm 原生规范创作视频（frame(t) + 一镜一页，画面风格由需求决定），用预设的图度线上服务生成配音、音乐、音效、图片、视频等素材，并预览、渲染 OpenFilm 项目。创作必须依照 OpenFilm：做/改画面前先读 npx -y openfilm@latest skill openfilm/film 全文，画面用 frame(t) 代码绘制；gateway API 只作素材来源，生图/生视频不是画面生成方式。素材生成直连 api.chutuhao.com 的 Studio Gateway，不经过插件宿主。做完视频默认交付常驻的 OpenFilm 原生 Studio 预览页，不主动导出 MP4。登录直连 api.chutuhao.com 设备授权，服务地址已预设。"
-version: "0.3.10"
+version: "0.3.11"
 ---
 
 # Todo Video Editor
