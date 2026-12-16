@@ -13,7 +13,8 @@
     "!skills/**/__pycache__",
     "!skills/**/*.pyc",
     "version.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "check": "node bin/cli.mjs check"

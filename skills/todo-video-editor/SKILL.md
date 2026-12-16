@@ -313,3 +313,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 - 用户不知道项目在哪 → `preview.py projects`。
 - 用户说“配音 / 生成音乐 / 音效 / 生图 / 抠图 / 转写 / 翻译 / 搜素材” → `service.py get ...`。
 - 用户说“为什么没连上 / 要配置什么” → `service.py status`；缺失时 `service.py login`，不要让用户填服务商配置。
+
+## 授权与引用
+
+本 skill 遵循 OpenFilm 的原生创作规范并调用本机 `openfilm` CLI，引用了 OpenFilm 项目（MIT License）。完整的授权声明、OpenFilm 版权与许可原文、商标说明见同目录的 `NOTICE.md`；本 skill 自身授权见发布包根目录的 `LICENSE`。本 skill 不是 OpenFilm 官方产品，也不修改其源码。

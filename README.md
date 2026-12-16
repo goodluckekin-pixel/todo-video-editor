@@ -122,3 +122,4 @@ Example for `v0.3.11`:
 - Sign-in goes directly to `api.chutuhao.com` via the device flow; the long-lived key is written into the user's OpenFilm `providers.json`. OpenFilm source is not modified.
 - Runtime repair is handled by `doctor --fix`.
 - Default preview is the native OpenFilm Studio page (`preview.py studio`, start it as a long-running background task so Studio stays alive). Media generation calls the Todo Studio Gateway directly (`service.py get`) with no provider plugin registered in OpenFilm. MP4 rendering requires explicit `--confirmed`.
+- **Attribution:** this skill follows OpenFilm's native film conventions and calls the local `openfilm` CLI. It references the OpenFilm project (MIT License). See `skills/todo-video-editor/NOTICE.md` for the full attribution, OpenFilm's copyright/license notice and trademark note; the skill itself is MIT (root `LICENSE`). This is not an official OpenFilm product and does not modify OpenFilm's source.

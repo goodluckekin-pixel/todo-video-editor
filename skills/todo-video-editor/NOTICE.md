@@ -1,0 +1,47 @@
+# 授权与引用 / Attribution
+
+本 skill（todo-video-editor）在创作规范和运行时上依赖 **OpenFilm** 项目，特此声明。
+
+## 引用了 OpenFilm
+
+- **创作规范**：本 skill 要求“做/改画面前先读 `npx -y openfilm@latest skill openfilm/film`”，遵循其 `frame(t)` 纯函数、一镜一页、页面无声音、素材以 clip 接入等官方约定。
+- **运行时**：预览、抽帧（look）、渲染（render）均调用本机 `openfilm` CLI；登录凭据写入 OpenFilm 的 `providers.json`。
+- **不修改源码**：本 skill 不修改、不捆绑、不重新分发 OpenFilm 的源代码，只在其之上提供预设的图度线上素材服务与自动化脚本。
+
+## OpenFilm 的授权
+
+OpenFilm 项目采用 **MIT License**，版权与许可声明原文保留如下：
+
+```
+MIT License
+
+Copyright (c) 2026 OpenFilm contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+完整许可见 OpenFilm 仓库的 LICENSE：https://github.com/openfilm/openfilm
+
+## 商标
+
+“OpenFilm”是 OpenFilm 项目的名称与商标。本 skill 名为 **todo-video-editor**，由 todo / 图度提供，并非 OpenFilm 官方产品，也不表示获得 OpenFilm 项目的背书。本 skill 仅说明其与 OpenFilm 的兼容与依赖关系。
+
+## 本 skill 自身的授权
+
+本 skill 自身的脚本与文档采用 MIT License（见发布包根目录 `LICENSE` 文件）。
