@@ -77,6 +77,37 @@ def wait_for_studio(timeout=60):
     return None
 
 
+def studio_open_url(live, project):
+    """Ask Studio itself for the canonical project page URL.
+
+    The native URL is `origin/open?key=...&to=/projects/<id>`, returned by
+    POST /api/open. Never derive the preview address from CLI text or a
+    film.html path: the only correct address is this `url` field.
+    """
+    if not live:
+        return None
+    origin = live.get("origin")
+    key = live.get("key")
+    if not origin or not key:
+        return None
+    payload = {"fallback": 0, "now": False, "pages": live.get("pages", 0)}
+    if project:
+        payload["path"] = str(Path(project).resolve())
+    try:
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(f"{origin}/api/open", data=body,
+                                     headers={"content-type": "application/json", "x-studio-key": key},
+                                     method="POST")
+        with urllib.request.urlopen(req, timeout=10) as res:
+            data = json.loads(res.read().decode("utf-8", "replace"))
+        url = data.get("url")
+        if isinstance(url, str) and url.startswith("http"):
+            return url
+    except Exception:
+        pass
+    return None
+
+
 def openfilm_module_from_cache():
     """Resolve an npx-installed OpenFilm when the launcher has no explicit path."""
     bases = []
@@ -141,9 +172,16 @@ def openfilm_studio_entry():
     return None
 
 
-def preview_info(live, out=""):
-    urls = re.findall(r"https?://[^\s]+", out)
-    preview_url = urls[0] if urls else live.get("origin")
+def preview_info(live, out="", project=""):
+    # The canonical preview address comes from Studio's own /api/open `url`
+    # field (e.g. http://127.0.0.1:4747/open?key=...&to=/projects/<id>).
+    # Do NOT point people at film.html or a file path: that is not the Studio
+    # page and cannot play or export the film.
+    preview_url = studio_open_url(live, project)
+    if not preview_url:
+        # Last-resort fallback: the `Studio   <url>` line printed by `open`.
+        match = re.search(r"Studio\s+(https?://\S+)", out)
+        preview_url = match.group(1) if match else live.get("origin")
     origin = live.get("origin", "http://127.0.0.1:4747")
     print("\nPREVIEW_URL:", preview_url)
     print("PREVIEW_TYPE: native OpenFilm Studio page (same as desktop)")
@@ -161,7 +199,9 @@ def cmd_studio(project):
 
     live = studio_run()
     child = None
-    if not live:
+    if live:
+        print("studio: reusing the already-running Studio (no second supervisor started).")
+    else:
         node = shutil.which("node") or "node"
         log_path = OPENFILM_HOME / "logs" / "studio-foreground.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +228,7 @@ def cmd_studio(project):
         if code != 0 and not studio_run():
             return code
     live = studio_run() or live
-    preview_info(live, out)
+    preview_info(live, out, project)
 
     # Deliberately never return on our own: the caller's background task keeps
     # the Studio process alive for as long as the person needs the preview.
@@ -227,7 +267,7 @@ def cmd_open(project):
         print("error: Studio did not become ready; preview URL is not usable")
         return 1
 
-    preview_info(live, out)
+    preview_info(live, out, project)
     return code
 
 

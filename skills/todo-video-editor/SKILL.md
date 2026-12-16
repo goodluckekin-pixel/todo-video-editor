@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "按 OpenFilm 原生规范创作视频（frame(t) + 一镜一页，画面风格由需求决定），用预设的图度线上服务生成配音、音乐、音效、图片、视频等素材，并预览、渲染 OpenFilm 项目。创作必须依照 OpenFilm：做/改画面前先读 npx -y openfilm@latest skill openfilm/film 全文，画面用 frame(t) 代码绘制；gateway API 只作素材来源，生图/生视频不是画面生成方式。素材生成直连 api.chutuhao.com 的 Studio Gateway，不经过插件宿主。做完视频默认交付常驻的 OpenFilm 原生 Studio 预览页，不主动导出 MP4。登录直连 api.chutuhao.com 设备授权，服务地址已预设。"
-version: "0.3.11"
+version: "0.3.12"
 ---
 
 # Todo Video Editor
@@ -86,20 +86,25 @@ python scripts/preview.py look "C:/.../项目" "8 30 60"
 
 做完视频后的默认交付是 **OpenFilm 原生 Studio 预览页**：和桌面端是同一个页面，可以在网页里继续编辑、播放、导出。不是另造的播放器，也不是 MP4。
 
-**必须用长期后台任务方式启动常驻命令**，不要等它返回：
+**预览地址就是 `PREVIEW_URL`，形如 `http://127.0.0.1:4747/open?key=...&to=/projects/<id>`**（Studio 自己的 `/open` 路由）。它不是 `film.html` 文件路径，也不是 `assets/` 里的媒体——把 `film.html` 交给用户打开是错的，那里无法播放/编辑/导出。脚本通过 Studio 的 `/api/open` 直接取这个标准地址，不再从命令文本里猜。
+
+**打开预览前先看服务是否已启动，已启动就直接拿地址、不要重复起常驻任务**：
+
+- 已经有一个 `preview.py studio` 后台任务在跑（服务常驻）→ 不要再起一个 `studio`；直接用一次性命令 `python scripts/preview.py open "C:/.../项目"` 让 Studio 切到该项目并打印 `PREVIEW_URL`，拿完就返回。
+- 没有任何 Studio 在跑 → 用长期后台任务启动常驻命令（不要等它返回）：
 
 ```bash
 python scripts/preview.py studio "C:/.../项目"
 ```
 
-这条命令会：
+`studio` 命令会：
 
-- 直接以前台方式运行当前已安装 OpenFilm 的 Studio 监督进程，不采用 `openfilm open` 那种“启动后立刻退出”的方式；
-- 启动或复用本地 Studio（`127.0.0.1:4747`），等 `/api/health` 通过后打开指定项目；
+- 先检测已运行的 Studio：若已在跑就复用（打印 `reusing the already-running Studio`），不会启动第二个监督进程；
+- 没有才以前台方式运行 Studio 监督进程，等 `/api/health` 通过后打开指定项目；
 - 打印 `PREVIEW_URL` / `PREVIEW_TYPE` / `PREVIEW_STUDIO`；
 - 之后一直保持 attach，不自行退出。
 
-Studio 进程属于后台任务而不是一次性命令的子进程，工具运行时就不会在命令返回时把它清理掉，页面可以反复打开。脚本固定设置 `OPENFILM_NO_BROWSER=1`，不让 CLI 弹外部浏览器。若 Studio 意外退出，重跑 `studio` 会重新启动。一次性快速打开可用 `open`，但它不负责常驻。
+Studio 进程属于后台任务而不是一次性命令的子进程，工具运行时就不会在命令返回时把它清理掉，页面可以反复打开。脚本固定设置 `OPENFILM_NO_BROWSER=1`，不让 CLI 弹外部浏览器。若 Studio 意外退出，重跑 `studio` 会重新启动。
 
 只有用户明确说“导出 / 渲染 / 要 MP4”时，才运行：
 
@@ -289,7 +294,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 
 - **画面创作依照 OpenFilm，gateway 只作素材供应商**：做或改画面前先跑 `npx -y openfilm@latest skill openfilm/film` 读全文，用 `frame(t)` 纯函数 + 一镜一页创作画面（风格由需求决定）。绝不把 `get image` / `get video` 当作画面生成方式；它们只是往 `assets/` 补素材，要用 clip 接入工程。
 - 预览时不要让 CLI 打开外部浏览器：两个脚本都固定 `OPENFILM_NO_BROWSER=1`。
-- 做完视频**默认用 `preview.py studio <项目>` 交付原生 Studio 预览页**，并把这条命令作为长期后台任务启动；把打印出的 `PREVIEW_URL` 交给用户。不要主动 `render` 或导出 MP4，只有明确要求导出时才 `preview.py render --confirmed`。
+- 做完视频**默认交付原生 Studio 预览页的 `PREVIEW_URL`**（形如 `http://127.0.0.1:4747/open?key=...&to=/projects/<id>`），绝不是 `film.html` 文件路径。若已有 Studio 在服务，用一次性 `preview.py open <项目>` 直接拿地址、不要重复起常驻 `studio` 任务；没有服务才用长期后台任务启动 `preview.py studio <项目>`。不要主动 `render` 或导出 MP4，只有明确要求导出时才 `preview.py render --confirmed`。
 - 不要用一次性 `openfilm open` / `preview.py open` 当常驻方案：它启动后立刻退出，子进程会被运行时清理，表现为页面“看一遍就打不开”。
 - 媒体生成直连 gateway，不进入 OpenFilm 插件宿主，也不注册任何 provider；skill 不携带插件文件。
 - 用 `service.py models` 查看服务端下发的全部 verb 和参数速查表；缺必填参数会被服务端 400 拒绝。个别 verb（如 `voice`）虽已下发但服务端暂未开通作业接口，调用会返回平台不支持，按速查表说明处理即可。
@@ -307,7 +312,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 
 - 用户说“做个视频 / 做动画 / 改画面” → **先读 `npx -y openfilm@latest skill openfilm/film`**，按 `frame(t)` + 一镜一页创作画面；需要配音/配乐/贴图时用 `service.py get` 补素材。
 - 用户说“看看项目效果” → `preview.py look`。
-- 用户说“做完了 / 给我预览” → 后台任务启动 `preview.py studio <项目>`，交付原生预览 `PREVIEW_URL`，不导出 MP4。
+- 用户说“做完了 / 给我预览” → 服务未启动则后台任务启动 `preview.py studio <项目>`、已启动则用 `preview.py open <项目>` 复用；交付原生预览 `PREVIEW_URL`（`/open?...` 地址，不是 film.html），不导出 MP4。
 - 用户说“我要在时间轴上调 / 在网页里改” → 同一个 `PREVIEW_URL` 就是原生编辑页，无需换方案。
 - 用户说“导出 / 渲染视频 / 我要 MP4” → 先确认这是明确导出意图，再 `preview.py render --confirmed`。
 - 用户不知道项目在哪 → `preview.py projects`。

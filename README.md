@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.3.11**
+Current version: **0.3.12**
 
 ## What is included
 
@@ -74,12 +74,12 @@ From this directory:
 ```bash
 git init
 git add .
-git commit -m "release v0.3.11"
+git commit -m "release v0.3.12"
 git branch -M main
 git remote add origin https://github.com/goodluckekin-pixel/todo-video-editor.git
 git push -u origin main
-git tag v0.3.11
-git push origin v0.3.11
+git tag v0.3.12
+git push origin v0.3.12
 ```
 
 If the repository already exists, use `git clone` first and copy these files into it instead of `git init`.
@@ -105,13 +105,13 @@ npm publish --access public
 3. Commit, tag, push.
 4. Publish npm.
 
-Example for `v0.3.11`:
+Example for `v0.3.12`:
 
 ```json
 {
   "name": "todo-video-editor",
-  "version": "0.3.11",
-  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.3.11.zip"
+  "version": "0.3.12",
+  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.3.12.zip"
 }
 ```
 
