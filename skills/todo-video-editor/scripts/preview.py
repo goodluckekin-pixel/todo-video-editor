@@ -2,25 +2,28 @@
 """Lightweight OpenFilm preview helper — stdlib only.
 
 Wraps the local openfilm CLI for the preview-first workflow:
+  studio   run the native OpenFilm Studio in the FOREGROUND (keep attached)
   look     draw frames / contact sheet, print the saved image paths
   open     start/reuse the persistent Studio and print the H5 preview URL
   serve    alias of `open`
   projects list projects that contain a film.html
   render   render the film to MP4, only with explicit --confirmed
 
+`studio` is the default delivery for agents: start it as a long-running
+background task and the native Studio page stays available across tool calls.
 This is intentionally NOT an MCP server and installs no dependencies.
 """
-import base64
 import json
-import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 import urllib.request
 from pathlib import Path
 
+SERVICE_API = "https://api.chutuhao.com/api/v1"
 DEFAULT_OPENFILM = Path.home() / "bin" / ("openfilm.cmd" if os.name == "nt" else "openfilm")
 OPENFILM = os.environ.get("OPENFILM_BIN", str(DEFAULT_OPENFILM))
 PROJECTS = Path(os.environ.get("OPENFILM_PROJECTS", str(Path.home() / "Videos" / "OpenFilm" / "Projects")))
@@ -28,6 +31,7 @@ OPENFILM_HOME = Path(os.environ.get("OPENFILM_HOME", str(Path.home() / ".openfil
 RUN_FILE = OPENFILM_HOME / "run.json"
 ENV = dict(os.environ)
 ENV["OPENFILM_NO_BROWSER"] = "1"
+ENV["TODO_PRODUCT_STUDIO_API_URL"] = SERVICE_API
 
 
 def run(args, cwd=None, timeout=900):
@@ -73,6 +77,128 @@ def wait_for_studio(timeout=60):
     return None
 
 
+def openfilm_module_from_cache():
+    """Resolve an npx-installed OpenFilm when the launcher has no explicit path."""
+    bases = []
+    try:
+        out = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True,
+                             timeout=120, encoding="utf-8", errors="replace").stdout.strip()
+        if out:
+            bases.append(Path(out.splitlines()[-1]) / "openfilm")
+    except Exception:
+        pass
+    cache = Path(os.environ.get("NPM_CONFIG_CACHE", str(Path.home() / "AppData" / "Local" / "npm-cache")))
+    npx = cache / "_npx"
+    if npx.is_dir():
+        try:
+            for child in sorted(npx.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+                bases.append(child / "node_modules" / "openfilm")
+        except Exception:
+            pass
+    for base in bases:
+        module = base / "bin" / "openfilm.mjs"
+        if module.is_file():
+            return module.resolve()
+    return None
+
+
+def openfilm_studio_entry():
+    """The active OpenFilm's Studio supervisor entry, whatever version is installed.
+
+    `openfilm open` spawns Studio detached and exits; a task runner that cleans
+    up its children when the command returns kills it. Running this entry in the
+    foreground lets a long-lived background task own the process instead.
+    """
+    launchers = [Path(OPENFILM)]
+    found = shutil.which("openfilm", path=os.environ.get("PATH", ""))
+    if found:
+        launchers.append(Path(found))
+    modules = []
+    for launcher in launchers:
+        if not launcher.is_file():
+            continue
+        if launcher.suffix.lower() in (".mjs", ".js"):
+            modules.append(launcher.resolve())
+            continue
+        text = launcher.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r'OPENFILM_MJS\s*=\s*"?([^"\r\n]+)', text)
+        if not match:
+            match = re.search(r'([^\s"]*openfilm[^\s"]*\.mjs)', text)
+        if not match:
+            continue
+        module = Path(match.group(1).strip())
+        if not module.is_absolute():
+            module = (launcher.parent / module).resolve()
+        modules.append(module)
+    for module in modules + [None]:
+        if module is None:
+            module = openfilm_module_from_cache()
+        if not module or not module.is_file():
+            continue
+        main = module.parent.parent / "studio" / "server" / "main.mjs"
+        if main.is_file():
+            return main.resolve()
+    return None
+
+
+def preview_info(live, out=""):
+    urls = re.findall(r"https?://[^\s]+", out)
+    preview_url = urls[0] if urls else live.get("origin")
+    origin = live.get("origin", "http://127.0.0.1:4747")
+    print("\nPREVIEW_URL:", preview_url)
+    print("PREVIEW_TYPE: native OpenFilm Studio page (same as desktop)")
+    print("PREVIEW_STUDIO: persistent", origin)
+    print("PREVIEW_KEEP: keep this task running; the native page stays available while it is attached.")
+    print("EXPORT_HINT: export MP4 in the page, or explicitly ask the agent to render.")
+
+
+def cmd_studio(project):
+    """Keep the native Studio attached to this process (run as a background task)."""
+    entry = openfilm_studio_entry()
+    if not entry:
+        print("error: cannot locate OpenFilm Studio entry; run `python scripts/service.py doctor --fix`")
+        return 2
+
+    live = studio_run()
+    child = None
+    if not live:
+        node = shutil.which("node") or "node"
+        log_path = OPENFILM_HOME / "logs" / "studio-foreground.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        env = dict(ENV)
+        try:
+            log = open(log_path, "a", encoding="utf-8")
+            child = subprocess.Popen([node, str(entry)], env=env, stdin=subprocess.DEVNULL,
+                                     stdout=log, stderr=subprocess.STDOUT)
+        except Exception as e:
+            print("error: could not start Studio in the foreground:", e)
+            return 1
+        live = wait_for_studio(60)
+        if not live:
+            print("error: Studio did not become ready; see", log_path)
+            if child.poll() is None:
+                child.terminate()
+            return 1
+
+    out = ""
+    if project:
+        code, out = run(["open", project])
+        if out:
+            print(out)
+        if code != 0 and not studio_run():
+            return code
+    live = studio_run() or live
+    preview_info(live, out)
+
+    # Deliberately never return on our own: the caller's background task keeps
+    # the Studio process alive for as long as the person needs the preview.
+    while True:
+        time.sleep(5)
+        if child is not None and child.poll() is not None:
+            print("error: Studio supervisor exited; rerun `preview.py studio`")
+            return 1
+
+
 def cmd_look(project, times):
     d = Path(project)
     if not d.is_dir():
@@ -101,208 +227,9 @@ def cmd_open(project):
         print("error: Studio did not become ready; preview URL is not usable")
         return 1
 
-    urls = re.findall(r"https?://[^\s]+", out)
-    preview_url = urls[0] if urls else live.get("origin")
-    origin = live.get("origin", "http://127.0.0.1:4747")
-
-    print("\nPREVIEW_URL:", preview_url)
-    print("PREVIEW_STUDIO: persistent", origin)
-    print("PREVIEW_KEEP: Studio stays running after this command exits. Do not stop it before the user finishes previewing.")
-    print("EXPORT_HINT: the user can export MP4 in the page, or explicitly ask the agent to render.")
+    preview_info(live, out)
     return code
 
-
-STANDALONE_HTML = r'''<!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__TITLE__</title>
-<style>
-  html,body{margin:0;background:#0e1117;color:#e8ecf3;font-family:system-ui,"Microsoft YaHei",sans-serif}
-  .wrap{max-width:1200px;margin:0 auto;padding:16px}
-  .stage{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:10px}
-  canvas{width:100%;height:100%;display:block}
-  .bar{display:flex;align-items:center;gap:12px;margin-top:14px}
-  button{background:#2757e8;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:15px;cursor:pointer}
-  button:disabled{opacity:.5;cursor:default}
-  input[type=range]{flex:1;accent-color:#2757e8}
-  .time{font-variant-numeric:tabular-nums;font-size:14px;min-width:110px;text-align:right}
-  .hint{margin-top:10px;font-size:13px;color:#9aa7bd;line-height:1.6}
-</style>
-<div class="wrap">
-  <div class="stage"><canvas id="film" width="1920" height="1080"></canvas></div>
-  <div class="bar">
-    <button id="play">▶ 播放</button>
-    <input id="seek" type="range" min="0" max="1000" value="0">
-    <span class="time" id="time">0:00 / 0:00</span>
-  </div>
-  <div class="hint">
-    这是自包含预览：画面、脚本与配音都内嵌在本文件里，不依赖任何本地服务，关闭后重新打开依旧可用。<br>
-    如需导出 MP4，请让 agent 明确执行 render。
-  </div>
-</div>
-<script>
-/* ---- time.js (inlined) ---- */
-__TIME_JS__
-/* ---- film drawing (inlined from original scene) ---- */
-__FILM_JS__
-/* ---- audio inlined as data URIs ---- */
-const AUDIO = __AUDIO_JSON__;
-/* ---- player ---- */
-(function(){
-  const cv = document.getElementById('film');
-  if (!cv.getContext) return;
-  // The original post.html selects `document.querySelector('canvas')` and draws
-  // on it at load time. Make sure it targets our canvas.
-  const ctx = cv.getContext('2d');
-  const duration = (typeof end !== 'undefined' ? end :
-                    (window.film && window.film.duration) || 94.882);
-  const draw = (typeof window !== 'undefined' && window.film && window.film.frame)
-    ? window.film.frame : (t)=>{};
-
-  const audios = AUDIO.map(function(a){
-    const el = new Audio(a.src);
-    el.preload = 'auto';
-    return {at:a.at, el:el};
-  });
-  const playBtn = document.getElementById('play');
-  const seek = document.getElementById('seek');
-  const timeEl = document.getElementById('time');
-  let t = 0, playing = false, last = 0, raf = 0;
-
-  function fmt(s){
-    s = Math.max(0, Math.floor(s));
-    return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
-  }
-  function syncAudio(){
-    for (const a of audios){
-      const rel = t - a.at;
-      if (rel >= 0 && rel < a.el.duration){
-        if (Math.abs(a.el.currentTime - rel) > 0.25){
-          try { a.el.currentTime = rel; } catch(e){}
-        }
-        if (playing && a.el.paused){ a.el.play().catch(function(){}); }
-      } else {
-        if (!a.el.paused) a.el.pause();
-      }
-    }
-  }
-  function paint(){
-    try { draw(t); } catch(e){}
-    seek.value = String(Math.round(t / duration * 1000));
-    timeEl.textContent = fmt(t) + ' / ' + fmt(duration);
-  }
-  function loop(now){
-    if (!playing) return;
-    if (!last) last = now;
-    t += (now - last) / 1000;
-    last = now;
-    if (t >= duration){ t = duration; stop(); }
-    syncAudio(); paint();
-    raf = requestAnimationFrame(loop);
-  }
-  function start(){
-    if (playing) return;
-    if (t >= duration) t = 0;
-    playing = true; last = 0;
-    playBtn.textContent = '⏸ 暂停';
-    syncAudio();
-    raf = requestAnimationFrame(loop);
-  }
-  function stop(){
-    playing = false;
-    playBtn.textContent = '▶ 播放';
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    for (const a of audios){ if (!a.el.paused) a.el.pause(); }
-  }
-  playBtn.addEventListener('click', function(){ playing ? stop() : start(); });
-  seek.addEventListener('input', function(){
-    t = Number(seek.value)/1000*duration;
-    syncAudio(); paint();
-  });
-  paint();
-  window.addEventListener('beforeunload', stop);
-})();
-</script>
-'''
-
-
-def build_standalone(project, out=None):
-    """Build one self-contained HTML: JS + audio inlined, no server needed."""
-    d = Path(project).resolve()
-    film = d / "film.html"
-    if not film.is_file():
-        print("error: project has no film.html:", d)
-        return None, 2
-
-    film_text = film.read_text(encoding="utf-8", errors="replace")
-    iframe = re.search(r'<iframe[^>]+src=["\']([^"\']+)', film_text, re.I)
-    scene_rel = iframe.group(1).split("#")[0] if iframe else "post.html"
-    scene_file = (d / scene_rel).resolve()
-    if not scene_file.is_file():
-        print("error: scene not found:", scene_file)
-        return None, 2
-
-    scene_text = scene_file.read_text(encoding="utf-8", errors="replace")
-
-    # Inline all external scripts referenced by the scene (e.g. time.js).
-    def inline_script(match):
-        attrs = match.group(1)
-        src = re.search(r'src=["\']([^"\']+)', attrs, re.I)
-        if src:
-            dep = (scene_file.parent / src.group(1)).resolve()
-            if dep.is_file():
-                return "<script>\n" + dep.read_text(encoding="utf-8", errors="replace") + "\n</script>"
-        return match.group(0)
-
-    scene_html = re.sub(r'<script([^>]*)>', lambda m: inline_script(m) if re.search(r'src=', m.group(1), re.I) else m.group(0), scene_text, flags=re.I)
-
-    # Collect inline script bodies; the scene's drawing code defines window.film.
-    scripts = re.findall(r'<script[^>]*>(.*?)</script>', scene_html, re.S | re.I)
-    film_js = "\n".join(s.strip() for s in scripts if s.strip())
-
-    # Original post.html selects document.querySelector('canvas') at load; our
-    # canvas has id="film" and is the only canvas, so that still works.
-    film_js = film_js.replace("window.film", "window.film")
-
-    # Audio clips with their start times from film.html.
-    clips = []
-    for m in re.finditer(r'<audio\s+at=["\']([\d.]+)["\'][^>]*src=["\']([^"\']+)["\'][^>]*>', film_text, re.I):
-        at, src = m.group(1), m.group(2)
-        f = (d / src).resolve()
-        if not f.is_file():
-            continue
-        mime = mimetypes.guess_type(str(f))[0] or "audio/mpeg"
-        b64 = base64.b64encode(f.read_bytes()).decode("ascii")
-        clips.append({"at": float(at), "src": f"data:{mime};base64,{b64}"})
-
-    audio_json = json.dumps(clips, ensure_ascii=False, separators=(",", ":"))
-
-    html = (STANDALONE_HTML
-            .replace("__TITLE__", d.name)
-            .replace("__TIME_JS__", "")
-            .replace("__FILM_JS__", film_js)
-            .replace("__AUDIO_JSON__", audio_json))
-
-    if out:
-        target = Path(out).resolve()
-        if target.is_dir():
-            target = target / (d.name + "-preview.html")
-    else:
-        target = d / "preview-standalone.html"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(html, encoding="utf-8")
-    return target, 0
-
-
-def cmd_standalone(project, out=None):
-    target, code = build_standalone(project, out)
-    if code != 0:
-        return code
-    print("PREVIEW_FILE:", target)
-    print("PREVIEW_TYPE: standalone (no server, persists after agent task ends)")
-    print("PREVIEW_HINT: open this local HTML in the built-in preview panel; it is self-contained and always available.")
-    return 0
 
 
 def cmd_render(project, extra):
@@ -337,19 +264,23 @@ def cmd_projects(limit):
 
 
 def main():
+    # A background task captures stdout instead of giving us a TTY. Without
+    # line buffering the preview URL would stay in the buffer and the caller
+    # could not open the page until the process exits.
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
     if len(sys.argv) < 2:
         print(__doc__); return 2
     cmd = sys.argv[1]
     a = sys.argv[2:]
+    if cmd == "studio":
+        return cmd_studio(a[0] if a else "")
     if cmd == "look":
         return cmd_look(a[0] if a else ".", a[1] if len(a) > 1 else "")
     if cmd in ("open", "serve"):
         return cmd_open(a[0]) if a else (print("error: project required"), 2)[1]
-    if cmd == "standalone":
-        if not a:
-            print("error: project required"); return 2
-        out = a[1] if len(a) > 1 else None
-        return cmd_standalone(a[0], out)
     if cmd == "render":
         return cmd_render(a[0], a[1:]) if a else (print("error: project required"), 2)[1]
     if cmd == "projects":

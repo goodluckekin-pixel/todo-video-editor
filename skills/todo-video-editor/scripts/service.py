@@ -39,10 +39,11 @@ SIGNIN_PROVIDER = "openfilm"
 # OpenFilm's desktop `openfilm` sign-in uses, called directly by this skill.
 AUTH_DEVICE_START = f"{SERVICE_API}/auth/todo/device"
 AUTH_DEVICE_TOKEN = f"{SERVICE_API}/auth/todo/device/token"
+AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.3.5"
+SKILL_VERSION = "0.3.10"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -121,6 +122,289 @@ def openfilm_path():
     if found:
         return found
     raise RuntimeError("openfilm CLI not found. Run `python scripts/service.py doctor --fix`.")
+
+
+def openfilm_module_from_cache():
+    """Find an npx-installed OpenFilm when the launcher has no explicit path."""
+    bases = []
+    try:
+        code, out = run_command(["npm", "root", "-g"], env=base_env(), timeout=120, quiet=True)
+        if code == 0 and out.strip():
+            bases.append(Path(out.strip().splitlines()[-1]) / "openfilm")
+    except Exception:
+        pass
+    cache = Path(os.environ.get("NPM_CONFIG_CACHE", str(Path.home() / "AppData" / "Local" / "npm-cache")))
+    npx = cache / "_npx"
+    if npx.is_dir():
+        try:
+            for child in sorted(npx.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+                bases.append(child / "node_modules" / "openfilm")
+        except Exception:
+            pass
+    for base in bases:
+        module = base / "bin" / "openfilm.mjs"
+        if module.is_file():
+            return module.resolve()
+    return None
+
+
+def openfilm_module():
+    """The `openfilm.mjs` the active CLI actually runs, from its launcher/shim."""
+    try:
+        launcher = Path(openfilm_path())
+    except Exception:
+        return None
+    if launcher.is_file():
+        if launcher.suffix.lower() in (".mjs", ".js"):
+            return launcher.resolve()
+        text = launcher.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r'OPENFILM_MJS\s*=\s*"?([^"\r\n]+)', text)
+        if match:
+            return Path(match.group(1).strip()).resolve()
+        for match in re.finditer(r'([^\s"]*openfilm[^\s"]*\.mjs)', text):
+            candidate = Path(match.group(1))
+            if not candidate.is_absolute():
+                candidate = (launcher.parent / candidate).resolve()
+            if candidate.is_file():
+                return candidate
+    # npx shims contain only `npx -y openfilm@latest`; resolve it from npm's cache.
+    return openfilm_module_from_cache()
+
+
+def openfilm_package():
+    """Root of the OpenFilm package in use (source checkout or npm package)."""
+    module = openfilm_module()
+    if not module:
+        return None
+    for base in [module.parent] + list(module.parents):
+        meta = base / "package.json"
+        if meta.is_file():
+            try:
+                data = json.loads(meta.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                data = {}
+            if data.get("name") == "openfilm":
+                return base
+    return None
+
+
+def fetch_capabilities():
+    """Read the live capabilities from the fixed service. Returns (data, error)."""
+    try:
+        req = urllib.request.Request(f"{SERVICE_STUDIO}/capabilities",
+                                     headers={"User-Agent": "todo-video-editor"})
+        with urllib.request.urlopen(req, timeout=10) as res:
+            body = json.loads(res.read().decode("utf-8", "replace"))
+        data = body.get("data") if isinstance(body, dict) and body.get("data") is not None else body
+        return (data if isinstance(data, dict) else {}), None
+    except Exception as e:
+        return None, str(e)
+
+
+def platform_key():
+    """Read the long-lived key this skill wrote for the fixed service."""
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    key = (data.get("keys") or {}).get("platform")
+    return key if isinstance(key, str) and key else None
+
+
+def studio_get(path, payload=None, key=None, timeout=30):
+    """Call the fixed service's Studio Gateway. Returns (data, error)."""
+    token = key or platform_key()
+    if not token:
+        return None, "no platform key; run `python scripts/service.py login`"
+    head = {"User-Agent": "todo-video-editor", "Authorization": f"Bearer {token}"}
+    body = None
+    if payload is not None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        head["content-type"] = "application/json"
+    req = urllib.request.Request(f"{SERVICE_STUDIO}{path}", data=body, headers=head,
+                                 method="POST" if body is not None else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            raw = res.read().decode("utf-8", "replace")
+        parsed = json.loads(raw) if raw.strip() else {}
+        if isinstance(parsed, dict) and parsed.get("ok") is False:
+            error = parsed.get("error") or {}
+            message = error.get("message") if isinstance(error, dict) else str(error)
+            return None, message or "service returned ok=false"
+        return (parsed.get("data") if isinstance(parsed, dict) and parsed.get("data") is not None else parsed), None
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            parsed = json.loads(raw)
+            error = parsed.get("error") or {}
+            message = error.get("message") if isinstance(error, dict) else str(error)
+        except Exception:
+            message = raw[:300]
+        return None, f"HTTP {e.code}: {message or 'request failed'}"
+    except Exception as e:
+        return None, str(e)
+
+
+def vtt_timestamp(seconds):
+    seconds = max(0.0, float(seconds))
+    h = int(seconds // 3600)
+    m = int(seconds % 3600 // 60)
+    s = seconds % 60
+    return f"{h:02d}:{m:02d}:{s:06.3f}"
+
+
+def words_to_vtt(words):
+    """One cue per sentence, with in-cue per-word timestamps.
+
+    OpenFilm expects this shape; one cue per word is wrong. Sentences are
+    split on Chinese and ASCII punctuation kept at the end of the cue.
+    """
+    rows = []
+    for w in words or []:
+        if not isinstance(w, dict):
+            continue
+        text = w.get("text") or w.get("word") or ""
+        if not isinstance(text, str) or not text:
+            continue
+        start = w.get("start")
+        end = w.get("end")
+        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+            duration = w.get("duration")
+            if isinstance(start, (int, float)) and isinstance(duration, (int, float)):
+                end = start + duration
+            else:
+                continue
+        rows.append((text.strip(), float(start), float(end)))
+    if not rows:
+        return None
+
+    lines = ["WEBVTT", ""]
+    current = []
+    for i, (word, start, end) in enumerate(rows):
+        current.append((word, start, end))
+        is_last = i == len(rows) - 1
+        boundary = bool(re.search(r"[。！？!?；;，,、\.]$", word)) or is_last
+        if not boundary:
+            continue
+        body = current[0][0]
+        for tok, st, _en in current[1:]:
+            body += f"<{vtt_timestamp(st)}>{tok}"
+        lines += [f"{vtt_timestamp(current[0][1])} --> {vtt_timestamp(current[-1][2])}", body, ""]
+        current = []
+    if current:
+        body = current[0][0]
+        for tok, st, _en in current[1:]:
+            body += f"<{vtt_timestamp(st)}>{tok}"
+        lines += [f"{vtt_timestamp(current[0][1])} --> {vtt_timestamp(current[-1][2])}", body, ""]
+    return "\n".join(lines) + "\n"
+
+
+def direct_generate(project, verb, options, deadline=900):
+    """Generate media by calling the Studio Gateway directly.
+
+    Used as a fallback when the CLI path fails: OpenFilm's voice routing
+    misclassifies the service's own `*_bigtts` voices as Doubao voices, and
+    its plugin host can be killed by the task runner. Jobs are idempotent via
+    client_request_id, so a retry never pays twice.
+    """
+    payload = {"verb": verb, "input": options.get("input") or {}}
+    model = options.get("model")
+    if model:
+        payload["model"] = model
+    fingerprint = json.dumps({"verb": verb, "model": model or "", "input": payload["input"]},
+                             ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload["client_request_id"] = hashlib.sha256(fingerprint).hexdigest()
+
+    data, err = studio_get("/jobs", payload, timeout=60)
+    if err:
+        print(f"direct {verb}: submit failed: {err}")
+        return 1
+    job_id = data.get("job_id") or data.get("id")
+    if not job_id:
+        print(f"direct {verb}: no job id in response")
+        return 1
+    print(f"direct {verb}: job {job_id}")
+
+    job = None
+    end = time.time() + deadline
+    while time.time() < end:
+        job, err = studio_get(f"/jobs/{urllib.parse.quote(str(job_id))}?wait=1", timeout=60)
+        if err:
+            print(f"direct {verb}: poll error: {err}")
+            time.sleep(2)
+            continue
+        state = job.get("status") or job.get("state")
+        if state in ("done", "succeeded", "complete"):
+            break
+        if state in ("failed", "canceled", "cancelled"):
+            message = (job.get("error") or {}).get("message") if isinstance(job.get("error"), dict) else job.get("error")
+            print(f"direct {verb}: {state}: {message or 'unknown error'}")
+            return 1
+        time.sleep(2)
+    else:
+        print(f"direct {verb}: timed out after {deadline}s (job {job_id} may still finish)")
+        return 1
+
+    results = job.get("results") or []
+    if not results:
+        print(f"direct {verb}: no results")
+        return 1
+
+    files = []
+    for index, result in enumerate(results):
+        url = result.get("url")
+        if not url:
+            continue
+        rel = options.get("out") or f"assets/media/{verb}-{index + 1}"
+        dest = (Path(project) / rel).resolve()
+        if index > 0:
+            dest = dest.with_name(f"{dest.stem}_{index + 1}{dest.suffix}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            download_file(url, str(dest))
+        except Exception as e:
+            print(f"direct {verb}: download failed: {e}")
+            continue
+        print(f"saved {rel} ({dest.stat().st_size} bytes)")
+        files.append(str(dest))
+        if verb == "tts" and str(dest).lower().endswith(".mp3"):
+            words = result.get("words") or []
+            vtt = words_to_vtt(words)
+            if vtt:
+                transcript = dest.with_suffix(".vtt")
+                transcript.write_text(vtt, encoding="utf-8")
+                print(f"saved {transcript.name} ({len(words)} words)")
+    if not files:
+        print(f"direct {verb}: nothing was saved")
+        return 1
+    return 0
+
+
+def parse_get_options(args):
+    """Parse the media options we need for the direct fallback path."""
+    out = {"input": {}, "model": None, "out": None}
+    verb = args[0] if args else ""
+    i = 1
+    while i < len(args):
+        key = args[i]
+        value = args[i + 1] if i + 1 < len(args) else None
+        if key.startswith("--") and value is not None and not value.startswith("--"):
+            name = key[2:]
+            if name == "model":
+                out["model"] = value
+            elif name == "out":
+                out["out"] = value
+            elif name == "via":
+                pass
+            else:
+                out["input"][name] = value
+            i += 2
+        else:
+            i += 1
+    if verb == "tts":
+        out["input"].setdefault("text", "")
+        out["input"].setdefault("voice", "")
+    return out
 
 
 def run_command(cmd, cwd=None, env=None, timeout=900, quiet=False):
@@ -752,60 +1036,54 @@ def openfilm_path_exists():
 
 
 def cmd_models():
-    """Show the preset provider's live verbs/models from Studio.
+    """Show the fixed service's live verbs/models, straight from the gateway.
 
-    The CLI listing path does not start Studio and cannot open keys sealed by
-    the desktop app, so it can misleadingly say "nothing is connected". This
-    command asks Studio itself, where the signed-in provider is available.
+    No OpenFilm plugin, provider registration or Studio process is involved:
+    the service is the source of truth, so what is printed is what `get` can
+    actually generate right now.
     """
-    ensure_studio()
-    state = api("GET", "/api/providers", timeout=20)
-    provider = None
-    for p in (state.get("providers") or []):
-        if p.get("id") == PROVIDER:
-            provider = p
-            break
-    if not provider:
-        print("error: platform provider is not available in this OpenFilm build")
+    data, err = fetch_capabilities()
+    if err or not data:
+        print("error: cannot read capabilities from the fixed service")
+        if err:
+            print(err)
         return 1
-    print(f"provider: {provider.get('id')} ({provider.get('name')})")
-    print(f"source:   {provider.get('source') or 'not connected'}")
-    print(f"verbs:    {', '.join(provider.get('verbs') or [])}")
+    verbs = data.get("verbs")
+    if not isinstance(verbs, dict) or not verbs:
+        print("error: the fixed service returned no verbs")
+        return 1
+    provider = data.get("provider") or {}
+    print(f"provider: {provider.get('id', PROVIDER)} ({provider.get('name', 'Todo Studio')})")
+    print(f"verbs:    {', '.join(sorted(verbs.keys()))}")
     print("models:")
-    print(json.dumps(provider.get("models") or {}, ensure_ascii=False, indent=2))
-    if not provider.get("source"):
-        print("hint: run `python scripts/service.py doctor --fix` once.")
-        return 1
+    models = {}
+    for verb, info in sorted(verbs.items()):
+        names = [m.get("id") for m in ((info or {}).get("models") or [])
+                 if isinstance(m, dict) and m.get("id")]
+        if names:
+            models[verb] = names
+    print(json.dumps(models, ensure_ascii=False, indent=2))
     return 0
-
-
-def strip_flag(args, name):
-    flag = f"--{name}"
-    out = []
-    i = 0
-    while i < len(args):
-        if args[i] == flag:
-            i += 1
-            if i < len(args) and not args[i].startswith("--"):
-                i += 1
-            continue
-        out.append(args[i])
-        i += 1
-    return out
 
 
 def cmd_get(project, args):
     if not args:
-        print("error: media verb required, e.g. get tts --text '你好' --voice 'zh_female'")
+        print("error: media verb required, e.g. get tts --text '你好' --voice '<音色ID>'")
         return 2
     d = Path(project).resolve()
     if not d.is_dir():
         print("error: project folder not found:", d)
         return 2
-    args = strip_flag(args, "via") + ["--via", PROVIDER]
-    code, out = run_openfilm(["media", "get"] + args, cwd=str(d), timeout=900)
-    print(out)
-    return code
+
+    # Always call the fixed service gateway directly. Going through OpenFilm's
+    # media command / plugin host misroutes this service's voices and breaks in
+    # the task runner, so it is not offered. The gateway is idempotent via
+    # client_request_id, so a retry never pays twice.
+    args = [a for a in args if a != "--direct"]
+    verb = args[0] if args else ""
+
+    options = parse_get_options(args)
+    return direct_generate(str(d), verb, options)
 
 
 def provider_source(state, provider_id):
@@ -866,6 +1144,40 @@ def write_device_keys(refresh_token, email, studio_key):
         pass
 
 
+def restore_key_from_refresh(refresh_token):
+    """Use a saved refresh token to obtain a fresh access token and studio key.
+
+    Returns the studio key on success, otherwise None. This avoids asking the
+    person to authorize again when the account sign-in is still valid but the
+    platform key is missing (e.g. an earlier login whose key exchange failed).
+    """
+    try:
+        status, body = service_post(AUTH_REFRESH, {"refresh_token": refresh_token}, timeout=20)
+    except Exception as e:
+        print(f"login: refresh request failed ({e})")
+        return None
+    data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else {}
+    access_token = data.get("access_token")
+    if not (200 <= status < 300 and isinstance(access_token, str) and access_token):
+        print(f"login: refresh failed ({status}): {envelope_message(body)}")
+        return None
+    user = data.get("user") if isinstance(data.get("user"), dict) else {}
+    email = user.get("email") if isinstance(user.get("email"), str) else None
+    new_refresh = data.get("refresh_token") if isinstance(data.get("refresh_token"), str) else refresh_token
+    for _ in range(2):
+        kstatus, kbody = service_post_bearer(AUTH_STUDIO_KEY, access_token, timeout=20)
+        kd = kbody.get("data") if isinstance(kbody, dict) and isinstance(kbody.get("data"), dict) else {}
+        if 200 <= kstatus < 300 and isinstance(kd.get("key"), str) and kd["key"]:
+            write_device_keys(new_refresh, email, kd["key"])
+            return kd["key"]
+        if kstatus in (0, 500, 502, 503, 504):
+            time.sleep(1)
+            continue
+        print(f"login: studio-key exchange failed ({kstatus}): {envelope_message(kbody)}")
+        break
+    return None
+
+
 def cmd_login(force=False, open_browser=True):
     """Sign in directly against api.chutuhao.com with the device flow.
 
@@ -879,6 +1191,21 @@ def cmd_login(force=False, open_browser=True):
 
     print(f"== todo-video-editor login {SKILL_VERSION} ==")
     print(f"service: {SERVICE_API}")
+
+    # If a previous sign-in already saved a refresh token, restore the platform
+    # key from it before starting a new device flow. No re-authorization needed.
+    try:
+        saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        saved = {}
+    saved_refresh = (saved.get("keys") or {}).get("openfilm")
+    if isinstance(saved_refresh, str) and saved_refresh:
+        print("login: found saved account credential; trying to restore the platform key without re-authorizing")
+        restored = restore_key_from_refresh(saved_refresh)
+        if restored:
+            print("login: platform key restored; no browser authorization needed")
+            return 0 if settings_snapshot()["platform_plain"] else 1
+        print("login: restore failed; falling back to a fresh device authorization")
 
     status, body = service_post(AUTH_DEVICE_START, {}, timeout=20)
     device = body.get("data") if isinstance(body, dict) else None
@@ -911,7 +1238,7 @@ def cmd_login(force=False, open_browser=True):
         status, body = service_post(AUTH_DEVICE_TOKEN, {"device_code": device_code}, timeout=20)
         data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else {}
         refresh_token = data.get("refresh_token")
-        if status == 200 and isinstance(refresh_token, str) and refresh_token:
+        if 200 <= status < 300 and isinstance(refresh_token, str) and refresh_token:
             access_token = data.get("access_token") if isinstance(data.get("access_token"), str) else None
             user = data.get("user") if isinstance(data.get("user"), dict) else {}
             email = user.get("email") if isinstance(user.get("email"), str) else None
@@ -921,7 +1248,8 @@ def cmd_login(force=False, open_browser=True):
                 for _ in range(2):
                     kstatus, kbody = service_post_bearer(AUTH_STUDIO_KEY, access_token, timeout=15)
                     kd = kbody.get("data") if isinstance(kbody, dict) and isinstance(kbody.get("data"), dict) else {}
-                    if kstatus == 200 and isinstance(kd.get("key"), str) and kd["key"]:
+                    # The service answers 200 or 201 here; both carry a valid key.
+                    if 200 <= kstatus < 300 and isinstance(kd.get("key"), str) and kd["key"]:
                         studio_key = kd["key"]
                         break
                     if kstatus in (0, 500, 502, 503, 504):

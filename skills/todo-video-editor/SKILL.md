@@ -1,17 +1,35 @@
 ---
 name: todo-video-editor
-description: "在本地用命令行预览、生成自包含 HTML 预览、打开常驻 H5 预览端、渲染 OpenFilm 项目，并通过预设的图度线上服务生成配音、音乐、音效、图片和视频。做完视频默认给自包含 HTML 预览文件（画面脚本与配音内嵌，不依赖本地服务，关闭后重开依旧可用），不主动导出 MP4；用户明确要求后才渲染。登录态直连 api.chutuhao.com 的设备授权流程写入 OpenFilm 自己的 providers.json，不改 OpenFilm 源码。doctor --fix 会自动补齐缺失的 Node、openfilm CLI、ffmpeg/ffprobe、浏览器，并在需要时拉起登录。服务地址和 provider 已由本 skill 预设，用户不用配置。"
-version: "0.3.5"
+description: "按 OpenFilm 原生规范创作视频（frame(t) + 一镜一页，画面风格由需求决定），用预设的图度线上服务生成配音、音乐、音效、图片、视频等素材，并预览、渲染 OpenFilm 项目。创作必须依照 OpenFilm：做/改画面前先读 npx -y openfilm@latest skill openfilm/film 全文，画面用 frame(t) 代码绘制；gateway API 只作素材来源，生图/生视频不是画面生成方式。素材生成直连 api.chutuhao.com 的 Studio Gateway，不经过插件宿主。做完视频默认交付常驻的 OpenFilm 原生 Studio 预览页，不主动导出 MP4。登录直连 api.chutuhao.com 设备授权，服务地址已预设。"
+version: "0.3.10"
 ---
 
 # Todo Video Editor
 
-用本机 `openfilm` CLI 完成两类事：
+这个 skill 管三件事，边界必须分清：
 
-1. **本地 film 预览 / 打开 / 渲染**
-2. **通过预设线上服务生成媒体**，`openfilm get tts/music/sfx/image/video` 统一走内置 `platform` provider
+1. **画面创作：依照 OpenFilm 原生规范**。`frame(t)` 纯函数、一镜一页。做或改画面前，先加载官方 film skill（见下），画面风格由需求决定。
+2. **素材生成：走预设的图度线上服务**。`service.py get tts/music/sfx/image/video` 直连 Studio Gateway，产物下载到 `assets/` 当素材。
+3. **预览与渲染：用本机 openfilm CLI**。打开原生 Studio 预览页、抽帧检查、导出 MP4。
 
-桌面端只是 Studio（本地 web 服务）+ 一个 Electron 壳；预览和渲染能力都在 CLI / Studio 里，壳可以不要。
+**最重要的一条：gateway API 只是素材供应商，不是画面生成器。** 生图（`get image`）/ 生视频（`get video`）产出的是往工程里用的素材，不能用它代替画面创作。视频的画面必须按 OpenFilm 的方式用代码画出来。桌面端只是 Studio（本地 web 服务）+ 一个 Electron 壳；壳可以不要，但创作规范不能丢。
+
+## 先读官方约定（做/改画面前必做）
+
+在新建或修改任何画面（`film.html`、`*.html` 页面、`frame(t)`）之前，先读 OpenFilm 原生的 film skill 全文：
+
+```bash
+npx -y openfilm@latest skill openfilm/film
+```
+
+它约定了画面的根本规则，这里摘录最关键的几条：
+
+- **画面只依赖 t**：`window.film.frame(t)` 在任意时刻画出完整画面；同一个 t 必须画出同一张图（双绘检查就是验证这个）。不要动画循环、不要 autoplay，由宿主调用 `frame(t)`。
+- **一镜一页**：一个镜头一个 `*.html` 页面，`film.html` 用 `<section>` 轨道把它们和素材剪接起来；公用的字体/颜色/logo 放共享文件。
+- **页面无声音**：所有声音都是 `film.html` 里的 `<audio>` clip；字幕是同名 `.vtt`，一句一 cue、句内逐词时间戳，不要在页面里画字幕。
+- **素材是 clip**：生图/生视频/配音下载到 `assets/` 后，作为 `<img>` / `<video>` / `<audio>` clip 接入时间线，它们是画面的组成材料，不是画面本身。
+
+做媒体素材时再读 `npx -y openfilm@latest skill openfilm/media`；要往时间轴放文件时读 `openfilm/cut`。官方约定是源头，本节只是提醒，冲突时以官方 skill 为准。
 
 ## 前提与固定配置
 
@@ -34,17 +52,16 @@ python scripts/service.py login
 
 工具脚本均为 Python 标准库，零第三方依赖：
 
-- `scripts/preview.py`：项目 / 抽帧 / 自包含 HTML 预览 / 常驻 H5 预览 / 显式确认后的渲染
-- `scripts/service.py`：环境体检与自动修复 / 登录状态 / 能力列表 / 媒体生成
+- `scripts/preview.py`：项目 / 抽帧 / 原生 Studio 常驻预览 / 显式确认后的渲染
+- `scripts/service.py`：环境体检与自动修复 / 登录状态 / 能力列表 / **gateway 直连媒体生成**
 
 ## 本地 film 命令
 
 ```bash
-python scripts/preview.py projects [limit]                 # 列出有 film.html 的项目
-python scripts/preview.py look <项目目录> [时间点]          # 抽帧/接触图 + 双绘检查
-python scripts/preview.py standalone <项目目录> [输出文件]   # 自包含 HTML 预览（默认交付方式）
-python scripts/preview.py open <项目目录或名称>             # 启动/复用常驻 Studio，返回 H5 URL
-python scripts/preview.py serve <项目目录或名称>            # 等价于 open
+python scripts/preview.py studio <项目目录>                 # 默认交付：原生 Studio 页，前台常驻（后台任务启动）
+python scripts/preview.py projects [limit]                  # 列出有 film.html 的项目
+python scripts/preview.py look <项目目录> [时间点]           # 抽帧/接触图 + 双绘检查
+python scripts/preview.py open <项目目录或名称>             # 启动/复用 Studio 后立刻返回（一次性查看；serve 是同义别名）
 python scripts/preview.py render <项目目录> --confirmed [参数] # 仅在用户明确要导出时使用
 ```
 
@@ -67,32 +84,22 @@ python scripts/preview.py look "C:/.../项目" "8 30 60"
 
 ### 预览交付（默认）/ 渲染
 
-做完视频后的默认交付是**自包含 HTML 预览文件**，不是 MP4：
+做完视频后的默认交付是 **OpenFilm 原生 Studio 预览页**：和桌面端是同一个页面，可以在网页里继续编辑、播放、导出。不是另造的播放器，也不是 MP4。
+
+**必须用长期后台任务方式启动常驻命令**，不要等它返回：
 
 ```bash
-python scripts/preview.py standalone "C:/.../项目"
+python scripts/preview.py studio "C:/.../项目"
 ```
 
-脚本把画面绘制脚本、时间轴与全部配音内嵌成一个 HTML（默认输出 `<项目>/preview-standalone.html`，可传第二个参数指定路径），打印：
+这条命令会：
 
-```text
-PREVIEW_FILE: ...
-PREVIEW_TYPE: standalone (no server, persists after agent task ends)
-```
+- 直接以前台方式运行当前已安装 OpenFilm 的 Studio 监督进程，不采用 `openfilm open` 那种“启动后立刻退出”的方式；
+- 启动或复用本地 Studio（`127.0.0.1:4747`），等 `/api/health` 通过后打开指定项目；
+- 打印 `PREVIEW_URL` / `PREVIEW_TYPE` / `PREVIEW_STUDIO`；
+- 之后一直保持 attach，不自行退出。
 
-然后用内置预览能力直接打开这个本地 HTML 文件。它**不依赖 Studio 或任何本地服务**：agent 任务结束、Studio 被清理后依旧可用，关掉再打开也一样。这是首选交付方式，避免“看一遍就打不开”。
-
-### 编辑器 H5 预览（可选，仅用于网页内编辑/导出）
-
-只有用户明确要在网页里继续编辑 / 导出时，才启动 Studio 版：
-
-```bash
-python scripts/preview.py open "C:/.../项目"
-```
-
-`open` 会启动或复用本地 Studio（`127.0.0.1:4747`），等待 `/api/health` 确认可用后打印 `PREVIEW_URL`、`PREVIEW_STUDIO`、`PREVIEW_KEEP`。脚本固定设置 `OPENFILM_NO_BROWSER=1`，不让 CLI 自动弹外部网页编辑器。
-
-**注意**：Studio 是由 agent 命令拉起的子进程，任务结束或会话清理时可能被工具运行时强制结束（表现为 `run.json` 里 PID 已死、页面“暂时无法访问该网站”），这是平台限制，skill 无法保证跨任务存活。所以**不要把 Studio URL 当成长久预览交付给用户**； persistency 需求一律用上面的 `standalone` 文件。若 Studio 意外退出，`run.json` 可能是过期记录，重跑 `open` 会重新启动。
+Studio 进程属于后台任务而不是一次性命令的子进程，工具运行时就不会在命令返回时把它清理掉，页面可以反复打开。脚本固定设置 `OPENFILM_NO_BROWSER=1`，不让 CLI 弹外部浏览器。若 Studio 意外退出，重跑 `studio` 会重新启动。一次性快速打开可用 `open`，但它不负责常驻。
 
 只有用户明确说“导出 / 渲染 / 要 MP4”时，才运行：
 
@@ -107,13 +114,12 @@ python scripts/preview.py render "C:/.../项目" --confirmed --fps 30 --loudness
 ```bash
 python scripts/service.py doctor [--project <目录>]
 python scripts/service.py doctor --fix [--project <目录>] [--no-login]
-python scripts/service.py fix [--project <目录>] [--no-login]
 python scripts/service.py update --check
 python scripts/service.py update
 python scripts/service.py status
 python scripts/service.py login [--no-browser]
 python scripts/service.py models
-python scripts/service.py get <verb> [openfilm media get 参数]
+python scripts/service.py get <verb> [参数]        # 直连 gateway 生成
 ```
 
 ### 环境体检（开始前先跑这个）
@@ -140,7 +146,7 @@ python scripts/service.py doctor --project "C:/.../项目"
 python scripts/service.py doctor --fix [--project <目录>]
 ```
 
-`doctor --fix` / `fix` 会自动做这些事：
+`doctor --fix` 会自动做这些事：
 
 - 缺 Node：下载 Node LTS 到 `~/.todo-video-editor/runtime/node`
 - 缺 openfilm CLI：`npm install -g openfilm@latest`，必要时写入 `~/bin/openfilm.cmd` 启动脚本
@@ -181,8 +187,8 @@ manifest 格式：
 ```json
 {
   "name": "todo-video-editor",
-  "version": "0.3.4",
-  "package": "https://example.com/todo-video-editor-v0.3.4.zip"
+  "version": "<新版本号>",
+  "package": "https://example.com/todo-video-editor-vX.Y.Z.zip"
 }
 ```
 
@@ -228,15 +234,42 @@ python scripts/service.py login --no-browser
 python scripts/service.py models
 ```
 
-这会启动本地 Studio，并从 `platform` provider 读取当前 verbs/models。服务端通过 `/studio/capabilities` 动态下发能力；skill 不写死模型列表。Studio 能读到桌面登录封存的 key，所以这里的状态比纯 CLI 列表准确。
+直接读取 `https://api.chutuhao.com/api/v1/studio/capabilities`，列出服务端当前下发的 verbs 与 models。不启动 Studio，不依赖插件，也不写死模型列表——服务端下发什么就显示什么。每个 verb 的调用参数见下方速查表。
 
-### 生成媒体
+### 生成素材（不是画面）
+
+**这里产出的都是素材，下载到 `assets/`，最后由你在 `film.html` 里用 clip 接入画面。** 不要用生图/生视频代替 `frame(t)` 画面创作——画面必须按上一节的 OpenFilm 规范用代码画。
+
+两个参数概念不要混：
+- `--model` 是生成引擎，如 `seed-tts-2.0`、`seed-icl-2.0`；可省略，省略时由服务端选默认。
+- 其他 `--xxx` 都是该 verb 的业务参数，直接转发给服务端。**必填参数必须给**，否则服务端返回 `HTTP 400: xxx 必填`。
+
+当前可用 verb 及各自必填参数（`models` 为准，此处是速查）：
+
+| verb | 必填参数 | 说明 |
+| --- | --- | --- |
+| `voice` | `--model <引擎ID>` | 查音色；服务端下发但当前提交作业返回「平台还不支持 verb=voice」，见下方说明 |
+| `tts` | `--text`、`--voice <音色ID>` | 配音；音色 ID 必填，见下方说明 |
+| `music` | `--prompt` | 背景音乐 |
+| `sfx` | `--prompt` | 音效 |
+| `image` | `--prompt` | 素材图 |
+| `video` | `--prompt` | 素材视频 |
+| `asr` | `--src '{"ref_id":"u_..."}'` | 转写，源是服务端文件引用 |
+| `cutout` | `--src '{"ref_id":"u_..."}'` | 抠图，源是服务端文件引用 |
+| `image-search` | `--prompt` | 搜图 |
+| `video-search` | `--prompt` | 搜视频 |
+| `web-search` | `--query "关键词"` | 联网搜索，1~3 条 |
+
+其他常用可选参数：`--sec`（时长）、`--ratio`（比例）、`--out`（输出路径），按 verb 支持情况传。
+
+**音色 ID 从哪来**：`tts` 的 `--voice` 必填，音色 ID **不在 capabilities 里**（capabilities 只给模型，不给音色）。用已知音色 ID，例如 `--voice "zh_female_tuanzi_uranus_bigtts"`；若不确定可用音色，先做一次最小生成试探，报错会指出问题。
+
+**关于 `voice` verb**：服务端 capabilities 里下发了 `voice`，模型与 `tts` 相同（`seed-tts-2.0` / `seed-icl-2.0`），语义是按引擎查询可用音色，调用参数用 `--model <引擎ID>`。但实测当前提交作业会返回 `HTTP 400: 平台还不支持 verb="voice"`——这是服务端尚未开通该接口，不是参数错误。需要音色时按上面的 `tts` 用已知 ID 即可；等服务端开通后 `voice` 会直接可用，无需改 skill。
 
 在项目目录内运行：
 
 ```bash
-python scripts/service.py get voice
-python scripts/service.py get tts --text "你好，这是测试" --voice "voice_id" --out assets/audio/vo/test.mp3
+python scripts/service.py get tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts" --out assets/audio/vo/test.mp3
 python scripts/service.py get music --prompt "科技感背景音乐" --sec 15 --out assets/audio/music/bgm.mp3
 python scripts/service.py get sfx --prompt "清脆提示音" --sec 2 --out assets/audio/sfx/tip.mp3
 python scripts/service.py get image --prompt "产品海报" --ratio 16:9 --out assets/image/poster.png
@@ -245,32 +278,37 @@ python scripts/service.py get image --prompt "产品海报" --ratio 16:9 --out a
 如果不在项目目录：
 
 ```bash
-python scripts/service.py get --project "C:/.../项目" tts --text "你好" --voice "voice_id"
+python scripts/service.py get --project "C:/.../项目" tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts"
 ```
 
-脚本会强制追加 `--via platform`，忽略用户传入的其他 `--via`。
+脚本直连固定服务的 Studio Gateway：POST `/studio/jobs` 提交作业（用 `client_request_id` 保证幂等），GET `/jobs/{id}?wait=1` 轮询，下载结果到项目的 `assets/`。TTS 还会把逐词结果整理成 OpenFilm 期望的 VTT（一句一个 cue、句内时间戳标记）。
+
+不经过 OpenFilm 插件宿主，所以没有音色路由误判、静态 models 缺失或插件宿主被清理的问题。OpenFilm 仍负责把 `assets/` 里的素材接入工程、预览与渲染。
 
 ## 硬规则
 
+- **画面创作依照 OpenFilm，gateway 只作素材供应商**：做或改画面前先跑 `npx -y openfilm@latest skill openfilm/film` 读全文，用 `frame(t)` 纯函数 + 一镜一页创作画面（风格由需求决定）。绝不把 `get image` / `get video` 当作画面生成方式；它们只是往 `assets/` 补素材，要用 clip 接入工程。
 - 预览时不要让 CLI 打开外部浏览器：两个脚本都固定 `OPENFILM_NO_BROWSER=1`。
-- 做完视频**默认先 `preview.py standalone`** 生成自包含 HTML 并交付本地文件路径；不要主动 `render` 或导出 MP4，只有明确要求导出时才 `preview.py render --confirmed`。
-- 自包含 HTML 是首选预览：画面脚本与配音全部内嵌，不依赖 Studio 或任何本地服务，任务结束后依旧可打开。不要只给 Studio URL 当长久预览——工具运行时会在任务结束时清理其子进程，导致“看一遍就打不开”。
-- 只有用户明确要在网页里编辑/导出时才 `preview.py open` 启动 Studio；它是会话级、可能被平台清理，不要承诺跨任务常驻。
+- 做完视频**默认用 `preview.py studio <项目>` 交付原生 Studio 预览页**，并把这条命令作为长期后台任务启动；把打印出的 `PREVIEW_URL` 交给用户。不要主动 `render` 或导出 MP4，只有明确要求导出时才 `preview.py render --confirmed`。
+- 不要用一次性 `openfilm open` / `preview.py open` 当常驻方案：它启动后立刻退出，子进程会被运行时清理，表现为页面“看一遍就打不开”。
+- 媒体生成直连 gateway，不进入 OpenFilm 插件宿主，也不注册任何 provider；skill 不携带插件文件。
+- 用 `service.py models` 查看服务端下发的全部 verb 和参数速查表；缺必填参数会被服务端 400 拒绝。个别 verb（如 `voice`）虽已下发但服务端暂未开通作业接口，调用会返回平台不支持，按速查表说明处理即可。
 - `look` 返回绝对路径，直接用看图工具打开；不要凭文字描述画面。
 - 任何生成媒体或排查环境前，先运行 `service.py doctor`；`doctor: NEEDS ACTION` 时运行 `doctor --fix`，复检通过前不要继续生成媒体。
 - 更新 skill 本体只用 `service.py update`；不要用 `doctor --fix` 假装更新，它只同步本机已有副本，不拉取远端新版。
-- 生成媒体必须先确认服务状态；`fix` 会自动拉起登录，登录未完成就停止，不要假装成功。
+- 生成媒体必须先确认服务状态；`doctor --fix` 会自动拉起登录，登录未完成就停止，不要假装成功。
 - 登录态必须来自 `api.chutuhao.com` 的设备授权流程；不要让用户手动填 key，也不要再改 OpenFilm 源码来接入登录。
 - 不要让用户配置 API 地址、key、provider 或模型列表；地址和 provider 已固定，模型由服务端 capabilities 下发。
-- 媒体生成可能消耗平台额度。除非用户明确同意，不要给 `openfilm media get` 传 `--yes`。
+- 媒体生成可能消耗平台额度；作业用 `client_request_id` 幂等，重复执行同一请求不会重复扣费。生成前确认用户意图。
 - 没装 openfilm 时先运行 `doctor --fix`；自动修复仍失败时脚本返回明确错误和 127，不要伪造预览或生成成功。
-- 这个 skill 不直接改 `film.html` 画面结构；生成媒体后，按 OpenFilm 正常流程把结果接入时间线。
+- 生成素材后，按 `openfilm/film` 的规范用 clip 把 `assets/` 里的文件接入 `film.html`；字幕用同名 `.vtt`，不要在页面里画字幕。
 
 ## 覆盖场景
 
+- 用户说“做个视频 / 做动画 / 改画面” → **先读 `npx -y openfilm@latest skill openfilm/film`**，按 `frame(t)` + 一镜一页创作画面；需要配音/配乐/贴图时用 `service.py get` 补素材。
 - 用户说“看看项目效果” → `preview.py look`。
-- 用户说“做完了 / 给我预览” → `preview.py standalone`，交付自包含 HTML 文件，不导出 MP4。
-- 用户说“我要在时间轴上调 / 在网页里改” → `preview.py open`，返回 Studio 编辑地址（会话级，可能跨任务失效）。
+- 用户说“做完了 / 给我预览” → 后台任务启动 `preview.py studio <项目>`，交付原生预览 `PREVIEW_URL`，不导出 MP4。
+- 用户说“我要在时间轴上调 / 在网页里改” → 同一个 `PREVIEW_URL` 就是原生编辑页，无需换方案。
 - 用户说“导出 / 渲染视频 / 我要 MP4” → 先确认这是明确导出意图，再 `preview.py render --confirmed`。
 - 用户不知道项目在哪 → `preview.py projects`。
 - 用户说“配音 / 生成音乐 / 音效 / 生图 / 抠图 / 转写 / 翻译 / 搜素材” → `service.py get ...`。

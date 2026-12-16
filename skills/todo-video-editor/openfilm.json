@@ -1,5 +1,5 @@
 {
-  "version": "0.3.5",
+  "version": "0.3.10",
   "kind": "workflow",
   "order": 21,
   "icon": "play",
@@ -15,12 +15,12 @@
     "en": "Todo Video Editor"
   },
   "summary": {
-    "zh-CN": "本地预览、生成自包含 HTML 预览（不依赖本地服务、关掉重开依旧可用），并通过预设图度线上服务生成配音、音乐、音效、图片和视频；做完默认只给预览文件，不主动导出 MP4。",
-    "en": "Local preview and a self-contained HTML preview (no local server needed, still works after reopening), plus preset online media generation for voice, music, sfx, images and video; finished videos get a preview file first, never an automatic MP4 export."
+    "zh-CN": "按 OpenFilm 原生规范，做/改画面前先加载官方 film skill，按 frame(t) + 一镜一页创作画面，风格由需求决定，图度 Studio Gateway 只提供素材（配音、音乐、音效、图片、视频）不生成画面；常驻原生 Studio 预览页，做完给预览地址，不主动导出 MP4。",
+    "en": "Follow the OpenFilm way for pictures: load the official film skill before making or changing a picture, then draw with frame(t), one shot per page; the style follows the request; the Todo Studio Gateway only supplies materials (voice, music, sfx, images, video), never the picture itself. Persistent native Studio preview, URL delivered first, no automatic MP4 export."
   },
   "details": {
-    "zh-CN": "固定服务地址 https://api.chutuhao.com/api/v1，固定 provider=platform。登录直连 api.chutuhao.com 设备授权，长期 key 写入 OpenFilm 的 providers.json，不改 OpenFilm 源码。preview.py standalone 把画面脚本与全部配音内嵌成一个 HTML，预览不依赖 Studio、任务结束后依旧可用；preview.py open 打开 Studio 编辑器（会话级）；render 必须带 --confirmed 才导出 MP4。service.py doctor 检查环境，doctor --fix 修运行时，update --check/update 检查并安装 skill 新版本，status/models/get 检查服务、查看能力、生成媒体。",
-    "en": "Fixed service https://api.chutuhao.com/api/v1 and provider=platform. Sign-in uses the api.chutuhao.com device flow directly and writes the long-lived key into OpenFilm's providers.json without changing OpenFilm source. preview.py standalone inlines the drawing code and all audio into one HTML file, so preview survives after the agent task ends with no Studio; preview.py open opens the session-level Studio editor; render requires --confirmed before exporting MP4. service.py doctor checks the runtime, doctor --fix repairs runtime issues, update --check/update checks and installs newer skill versions, and status/models/get handle service state, capabilities and media generation."
+    "zh-CN": "核心约定：做/改画面前先读 npx -y openfilm@latest skill openfilm/film，做/改画面前先加载官方 film skill，按 frame(t) 纯函数 + 一镜一页规范绘制，风格由需求决定；gateway API 只作素材来源，生图/生视频不是画面生成方式。固定服务地址 https://api.chutuhao.com/api/v1，登录直连设备授权，key 写入 providers.json。素材走 service.py get，直连 Studio Gateway 的 /jobs（幂等提交 + 轮询 + 下载到 assets/），再由 clip 接入工程；不经过插件宿主、不注册 provider。preview.py studio 后台常驻原生预览页；render 必须带 --confirmed。models 直读 /studio/capabilities。doctor --fix 修运行时；不携带也不注册任何 provider 插件。",
+    "en": "Core rule: before making or changing a picture, read `npx -y openfilm@latest skill openfilm/film` and load the official film skill before making or changing a picture, then draw with a pure `frame(t)`, one shot per page; the style follows the request; the gateway API is only a materials supplier — generated images/video are not the picture. Fixed service https://api.chutuhao.com/api/v1, device-flow sign-in writes the key into providers.json. service.py get calls the Studio Gateway /jobs directly (idempotent submit, poll, download into assets/), then clips bring materials into the film; no plugin host or provider registration. preview.py studio keeps native Studio alive as a background task; render requires --confirmed. models reads /studio/capabilities live. doctor --fix repairs the runtime. No provider plugin is bundled or registered."
   },
   "cover": null
 }

@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.3.5**
+Current version: **0.3.10**
 
 ## What is included
 
@@ -52,8 +52,6 @@ npx skills add goodluckekin-pixel/todo-video-editor \
   -g -y
 ```
 
-If the default branch is `master` instead of `main`, change the raw manifest URL in `.source.json` and this README accordingly.
-
 ## Skill self-update
 
 The bundled `.source.json` points to:
@@ -76,12 +74,12 @@ From this directory:
 ```bash
 git init
 git add .
-git commit -m "release v0.3.5"
+git commit -m "release v0.3.10"
 git branch -M main
 git remote add origin https://github.com/goodluckekin-pixel/todo-video-editor.git
 git push -u origin main
-git tag v0.3.5
-git push origin v0.3.5
+git tag v0.3.10
+git push origin v0.3.10
 ```
 
 If the repository already exists, use `git clone` first and copy these files into it instead of `git init`.
@@ -107,19 +105,20 @@ npm publish --access public
 3. Commit, tag, push.
 4. Publish npm.
 
-Example for `v0.3.6`:
+Example for `v0.3.10`:
 
 ```json
 {
   "name": "todo-video-editor",
-  "version": "0.3.6",
-  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.3.6.zip"
+  "version": "0.3.10",
+  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.3.10.zip"
 }
 ```
 
 ## Notes
 
+- **Creation follows OpenFilm.** Before making or changing a picture, read `npx -y openfilm@latest skill openfilm/film` in full and draw frames with a pure `frame(t)`, one shot per page. The Todo Studio Gateway is a **materials supplier only** — `get image` / `get video` produce assets for `assets/`, never the picture itself.
 - No API keys or credentials are stored in this package.
 - Sign-in goes directly to `api.chutuhao.com` via the device flow; the long-lived key is written into the user's OpenFilm `providers.json`. OpenFilm source is not modified.
 - Runtime repair is handled by `doctor --fix`.
-- Default preview is a self-contained HTML file (`preview.py standalone`): drawing code and all audio are inlined, so it survives after the agent task ends and needs no Studio. The Studio URL from `preview.py open` is session-level only. MP4 rendering requires explicit `--confirmed`.
+- Default preview is the native OpenFilm Studio page (`preview.py studio`, start it as a long-running background task so Studio stays alive). Media generation calls the Todo Studio Gateway directly (`service.py get`) with no provider plugin registered in OpenFilm. MP4 rendering requires explicit `--confirmed`.
