@@ -15,7 +15,7 @@ version: "0.3.5"
 
 ## 前提与固定配置
 
-本机需要 `openfilm` CLI（Node 22.18+ 和 ffmpeg）。脚本默认调用用户目录下的 `bin/openfilm.cmd`（Windows）或 `bin/openfilm`（macOS/Linux）；换机器时先运行 `python scripts/service.py doctor --fix`，它会自动下载缺失的 Node、openfilm CLI、ffmpeg/ffprobe 和绘图浏览器，并写入本机启动脚本。也可用环境变量 `OPENFILM_BIN` 手动指向 openfilm 启动脚本。项目库目录默认 `~/Videos/OpenFilm/Projects`，可用 `OPENFILM_PROJECTS` 覆盖。
+本机需要 `openfilm` CLI（Node 22.18+ 和 ffmpeg）。macOS 检测到带有内置 `platform` 的 Todo.app 时，优先使用应用自带的运行环境。可以通过 `TODO_VIDEO_EDITOR_RESOURCES` 指定其他安装位置的 `Contents/Resources`，或通过 `OPENFILM_BIN` 跳过自动检测。其他情况下调用用户目录下的 `bin/openfilm.cmd`（Windows）或 `bin/openfilm`（macOS/Linux）；换机器时先运行 `python scripts/service.py doctor --fix`，它会自动下载缺失的 Node、openfilm CLI、ffmpeg/ffprobe 和绘图浏览器，并写入本机启动脚本。也可用环境变量 `OPENFILM_BIN` 手动指向 openfilm 启动脚本。项目库目录默认 `~/Videos/OpenFilm/Projects`，可用 `OPENFILM_PROJECTS` 覆盖。
 
 本 skill 固定使用：
 
@@ -30,7 +30,7 @@ provider                    = platform
 python scripts/service.py login
 ```
 
-登录直连 `https://api.chutuhao.com/api/v1` 的设备授权接口（`auth/todo/device` → `auth/todo/device/token` → `todo/studio-key`），把拿到的长期 key 写入 `~/.openfilm/providers.json` 的 `keys.platform`。不修改 OpenFilm 源码，也不需要本地 Studio 参与登录。
+登录直连 `https://api.chutuhao.com/api/v1` 的设备授权接口（`auth/todo/device` → `auth/todo/device/token` → `todo/studio-key`），把长期 key 写入所选运行环境的 `providers.json` 中的 `keys.platform`。不修改 OpenFilm 源码，也不需要本地 Studio 参与登录。
 
 工具脚本均为 Python 标准库，零第三方依赖：
 
@@ -215,10 +215,12 @@ python scripts/service.py login --no-browser
 登录完全由 skill 自己完成，不启动本地 Studio，也不改 OpenFilm 代码：
 
 1. `POST https://api.chutuhao.com/api/v1/auth/todo/device` 申请设备码
-2. 打印并尝试打开 `verification_url`，用户在浏览器完成授权
+2. 自动打开图度返回的 HTTPS 授权页。使用 `--no-browser` 或浏览器无法启动时才打印一次性链接，请勿转发
 3. 按返回的 `interval` 轮询 `POST .../auth/todo/device/token`，`428` 表示继续等待
 4. 拿到 `refresh_token` / `access_token` 后，`POST .../todo/studio-key` 换取长期 key
-5. 写入 `~/.openfilm/providers.json`：`keys.openfilm`、`keys.platform`、`accounts`、`platformKeyAccount`，并清理 `expiredPlatformAccount` / `off`
+5. 成功换取长期 key 后才更新 `providers.json` 中的 `keys.openfilm`、`keys.platform`、`accounts`、`platformKeyAccount`，并清理 `expiredPlatformAccount` / `off`
+
+使用 Todo.app 时，登录和预览共用 `~/.openfilm/todo-video-editor/` 下的凭据和运行记录，项目库仍然共享。首次切换需要重新登录一次。其他 CLI 沿用 `~/.openfilm/`。设置了 `OPENFILM_HOME` 时，该路径替代 `~/.openfilm`。运行 `service.py status` 可查看实际目录。
 
 之后不再需要配置 key。`doctor --fix` 在检测到 key 缺失、过期或被封存时会自动调用这个流程；登录页仍需用户在浏览器完成授权，skill 会自动等待结果（最长 5 分钟）。
 
@@ -228,7 +230,7 @@ python scripts/service.py login --no-browser
 python scripts/service.py models
 ```
 
-这会启动本地 Studio，并从 `platform` provider 读取当前 verbs/models。服务端通过 `/studio/capabilities` 动态下发能力；skill 不写死模型列表。Studio 能读到桌面登录封存的 key，所以这里的状态比纯 CLI 列表准确。
+这会启动本地 Studio，并从 `platform` provider 读取当前 verbs/models。服务端通过 `/studio/capabilities` 动态下发能力；skill 不写死模型列表。如果 CLI 缺少内置 `platform`，登录成功后仍需切换到支持该服务的运行环境。
 
 ### 生成媒体
 

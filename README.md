@@ -54,6 +54,12 @@ npx skills add goodluckekin-pixel/todo-video-editor \
 
 If the default branch is `master` instead of `main`, change the raw manifest URL in `.source.json` and this README accordingly.
 
+## Todo Studio on macOS
+
+The skill detects Todo.app in `/Applications` and `~/Applications` and uses the bundled CLI when it includes the `platform` provider. Set `TODO_VIDEO_EDITOR_RESOURCES` to a custom Todo `Contents/Resources` directory, or set `OPENFILM_BIN` to skip automatic detection.
+
+The bundled CLI shares the project library and keeps its session and credentials under `$OPENFILM_HOME/todo-video-editor` (default `~/.openfilm/todo-video-editor`). Sign in once after switching. Other CLIs keep their existing home. Check the selected home with `python scripts/service.py status`. Login uses the Chutuhao device flow independently of Studio. Online media commands require a CLI with the `platform` provider.
+
 ## Skill self-update
 
 The bundled `.source.json` points to:

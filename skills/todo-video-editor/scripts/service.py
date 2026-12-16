@@ -21,8 +21,9 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 import tarfile
+import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,7 +34,6 @@ from pathlib import Path
 SERVICE_API = "https://api.chutuhao.com/api/v1"
 SERVICE_STUDIO = f"{SERVICE_API}/studio"
 PROVIDER = "platform"
-SIGNIN_PROVIDER = "openfilm"
 
 # Device authorization flow on the fixed service. These are the same endpoints
 # OpenFilm's desktop `openfilm` sign-in uses, called directly by this skill.
@@ -50,8 +50,6 @@ UPDATE_MANIFEST_ENV = "TODO_VIDEO_EDITOR_UPDATE_MANIFEST"
 DEFAULT_OPENFILM = Path.home() / "bin" / ("openfilm.cmd" if os.name == "nt" else "openfilm")
 OPENFILM = os.environ.get("OPENFILM_BIN", str(DEFAULT_OPENFILM))
 OPENFILM_HOME = Path(os.environ.get("OPENFILM_HOME", str(Path.home() / ".openfilm")))
-RUN_FILE = OPENFILM_HOME / "run.json"
-SETTINGS_FILE = OPENFILM_HOME / "providers.json"
 
 RUNTIME_DIR = Path(os.environ.get("TODO_VIDEO_EDITOR_RUNTIME", str(Path.home() / ".todo-video-editor" / "runtime")))
 RUNTIME_BIN = RUNTIME_DIR / "bin"
@@ -63,8 +61,36 @@ else:
     DEFAULT_SHIM = Path.home() / ".local" / "bin" / "openfilm"
 
 
+def todo_resources():
+    """Locate the installed Todo runtime. An explicit override is useful for custom installs."""
+    override = os.environ.get("TODO_VIDEO_EDITOR_RESOURCES")
+    if not override and (os.environ.get("OPENFILM_BIN") or sys.platform != "darwin"):
+        return None
+    candidates = [Path(override).expanduser()] if override else [
+        Path("/Applications/Todo.app/Contents/Resources"),
+        Path.home() / "Applications/Todo.app/Contents/Resources",
+    ]
+    for root in candidates:
+        package = root / "app.asar.unpacked/node_modules/openfilm"
+        if ((package / "bin/openfilm.mjs").is_file()
+                and (package / "plugins/platform/platform.mjs").is_file()
+                and (root / "runtime/node" / NODE_NAME).is_file()):
+            return root.resolve()
+    return None
+
+
+NODE_NAME = "node.exe" if os.name == "nt" else "node"
+TODO_RESOURCES = todo_resources()
+# A stock Studio may already be running. Share the library, never its run record or credentials.
+STUDIO_HOME = OPENFILM_HOME / "todo-video-editor" if TODO_RESOURCES else OPENFILM_HOME
+RUN_FILE = STUDIO_HOME / "run.json"
+SETTINGS_FILE = STUDIO_HOME / "providers.json"
+
+
 def extra_bin_dirs():
     dirs = [RUNTIME_BIN]
+    if TODO_RESOURCES:
+        dirs[:0] = [TODO_RESOURCES / "runtime" / name for name in ("node", "ffmpeg")]
     try:
         data = json.loads(RUNTIME_BINS_FILE.read_text(encoding="utf-8"))
     except Exception:
@@ -111,10 +137,22 @@ def base_env():
     env["OPENFILM_NO_BROWSER"] = "1"
     # The address is fixed for this skill; do not let a stale override split it.
     env.pop("OPENFILM_PLATFORM_URL", None)
+    if TODO_RESOURCES:
+        env["OPENFILM_HOME"] = str(STUDIO_HOME)
+        env.setdefault("OPENFILM_SHARED_HOME", str(OPENFILM_HOME))
+        env["OPENFILM_ENABLE_LEGACY"] = "0"
+        env["OPENFILM_NO_UPDATE_CHECK"] = "1"
+        env.pop("OPENFILM_PLUGINS", None)
+        env.pop("OPENFILM_API_KEY", None)
+        browser = TODO_RESOURCES / "runtime/ms-playwright"
+        if browser.is_dir():
+            env["PLAYWRIGHT_BROWSERS_PATH"] = str(browser)
     return env
 
 
 def openfilm_path():
+    if TODO_RESOURCES:
+        return str(TODO_RESOURCES / "app.asar.unpacked/node_modules/openfilm/bin/openfilm.mjs")
     if Path(OPENFILM).exists():
         return OPENFILM
     found = shutil.which("openfilm", path=runtime_path_env())
@@ -161,7 +199,10 @@ def run_command(cmd, cwd=None, env=None, timeout=900, quiet=False):
 
 def run_openfilm(args, cwd=None, timeout=900):
     try:
-        p = subprocess.run([openfilm_path()] + args, cwd=cwd, env=base_env(),
+        cmd = [openfilm_path()] + args
+        if TODO_RESOURCES:
+            cmd.insert(0, str(TODO_RESOURCES / "runtime/node" / NODE_NAME))
+        p = subprocess.run(cmd, cwd=cwd, env=base_env(),
                            capture_output=True, text=True, timeout=timeout,
                            encoding="utf-8", errors="replace")
         return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
@@ -222,15 +263,6 @@ def service_post_bearer(url, token, timeout=15):
             return e.code, {"error": {"message": raw.strip()[:300]}}
     except Exception as e:
         return 0, {"error": {"message": str(e)}}
-
-
-def envelope_message(body):
-    if not isinstance(body, dict):
-        return str(body)[:200]
-    err = body.get("error")
-    if isinstance(err, dict):
-        return str(err.get("message") or err)[:200]
-    return str(err or body.get("message") or body)[:200]
 
 
 def account_id(key):
@@ -493,7 +525,7 @@ def read_run():
         return None
     origin = run.get("origin")
     key = run.get("key")
-    if not origin or not key:
+    if not key or not re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", origin or ""):
         return None
     try:
         req = urllib.request.Request(f"{origin}/api/health")
@@ -509,7 +541,7 @@ def read_run():
 def api(method, path, payload=None, timeout=10):
     run = read_run()
     if not run:
-        raise RuntimeError("Studio is not running. Run `python scripts/service.py login` first.")
+        raise RuntimeError("Studio is not running. Start it with `openfilm open`.")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"x-studio-key": run.get("key", "")}
     if body is not None:
@@ -553,8 +585,11 @@ def settings_snapshot():
         data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
     except Exception:
         data = {}
-    keys = data.get("keys") or {}
-    sealed = ((data.get("sealed") or {}).get("keys") or {})
+    if not isinstance(data, dict):
+        data = {}
+    keys = data.get("keys") if isinstance(data.get("keys"), dict) else {}
+    sealed_data = data.get("sealed") if isinstance(data.get("sealed"), dict) else {}
+    sealed = sealed_data.get("keys") if isinstance(sealed_data.get("keys"), dict) else {}
     return {
         "platform_plain": bool(keys.get("platform")),
         "platform_sealed": bool(sealed.get("platform")),
@@ -584,6 +619,7 @@ def check_capabilities():
 def cmd_status():
     print(f"service_api: {SERVICE_API}")
     print(f"provider:    {PROVIDER}")
+    print(f"studio home: {STUDIO_HOME}")
     try:
         openfilm_path()
         print("openfilm:    ok")
@@ -680,7 +716,7 @@ def cmd_doctor(project="."):
         print(f"project:     FAILED ({d})")
 
     run = read_run()
-    print(f"studio:      {run['origin']}" if run else "studio:      not running (ok for look/render; login/models will start it)")
+    print(f"studio:      {run['origin']}" if run else "studio:      not running (ok for look/render; models will start it)")
 
     snap = settings_snapshot()
     if snap["platform_plain"] and not snap["platform_expired"]:
@@ -808,13 +844,6 @@ def cmd_get(project, args):
     return code
 
 
-def provider_source(state, provider_id):
-    for p in (state.get("providers") or []):
-        if p.get("id") == provider_id:
-            return p.get("source")
-    return None
-
-
 def write_device_keys(refresh_token, email, studio_key):
     """Persist device-flow credentials into OpenFilm's own providers.json.
 
@@ -824,31 +853,22 @@ def write_device_keys(refresh_token, email, studio_key):
     """
     try:
         data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            data = {}
-    except Exception:
+    except FileNotFoundError:
         data = {}
+    if not isinstance(data, dict) or any(not isinstance(data.get(k, {}), dict) for k in ("keys", "accounts")):
+        raise ValueError("invalid providers.json")
 
-    keys = data.get("keys") if isinstance(data.get("keys"), dict) else {}
-    keys = dict(keys)
+    keys = data.setdefault("keys", {})
     keys["openfilm"] = refresh_token
-    if studio_key:
-        keys["platform"] = studio_key
-    else:
-        keys.pop("platform", None)
-    data["keys"] = keys
+    keys["platform"] = studio_key
 
-    accounts = data.get("accounts") if isinstance(data.get("accounts"), dict) else {}
-    accounts = dict(accounts)
+    accounts = data.setdefault("accounts", {})
     if email:
         accounts["openfilm"] = email
-        if studio_key:
-            accounts["platform"] = email
+        accounts["platform"] = email
     else:
         accounts.pop("openfilm", None)
-        if studio_key:
-            accounts.pop("platform", None)
-    data["accounts"] = accounts
+        accounts.pop("platform", None)
 
     # Match OpenFilm's own sign-in bookkeeping.
     data["expiredPlatformAccount"] = None
@@ -856,21 +876,22 @@ def write_device_keys(refresh_token, email, studio_key):
     off = data.get("off")
     data["off"] = [x for x in off if isinstance(x, str) and x not in ("openfilm", "platform")] if isinstance(off, list) else []
 
-    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = SETTINGS_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(SETTINGS_FILE)
+    SETTINGS_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Create privately from the start, and only replace the old session after a complete write.
+    tmp = tempfile.NamedTemporaryFile(dir=SETTINGS_FILE.parent, mode="w", encoding="utf-8", delete=False)
     try:
-        SETTINGS_FILE.chmod(0o600)
-    except Exception:
-        pass
+        with tmp:
+            json.dump(data, tmp, indent=2, ensure_ascii=False)
+        os.replace(tmp.name, SETTINGS_FILE)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 def cmd_login(force=False, open_browser=True):
     """Sign in directly against api.chutuhao.com with the device flow.
 
     No local Studio and no OpenFilm source change are involved. The long-lived
-    studio key is written straight into ~/.openfilm/providers.json.
+    studio key is written into the selected runtime's providers.json.
     """
     snap = settings_snapshot()
     if not force and snap["platform_plain"] and not snap["platform_expired"]:
@@ -885,29 +906,36 @@ def cmd_login(force=False, open_browser=True):
     if (not 200 <= status < 300 or not isinstance(device, dict)
             or not isinstance(device.get("device_code"), str)
             or not isinstance(device.get("verification_url"), str)):
-        print(f"login: could not start device authorization ({status}): {envelope_message(body)}")
+        print(f"login: could not start device authorization ({status})")
         return 1
 
     device_code = device["device_code"]
     verification_url = device["verification_url"]
+    if not re.match(r"^https://(?:[a-z0-9-]+\.)*chutuhao\.com/", verification_url, re.I):
+        print("login: 未收到有效的图度授权地址。")
+        return 1
     try:
         interval = max(1, int(device.get("interval") or 3))
     except Exception:
         interval = 3
 
-    print("请在浏览器打开下面的地址并完成授权：")
-    print(verification_url)
+    # The activation URL contains a one-time code. Print it only for manual sign-in.
+    opened = False
     if open_browser:
         try:
-            webbrowser.open(verification_url)
-            print("browser: 已尝试自动打开登录页。")
-        except Exception as e:
-            print(f"browser: 自动打开失败（{e}），请手动打开上面的地址。")
-    print("skill 会在这里等待授权完成（最长 5 分钟）。")
+            opened = webbrowser.open(verification_url)
+        except (OSError, webbrowser.Error):
+            pass
+    if not opened:
+        print("请在浏览器打开下面的图度地址并完成授权：")
+        print(verification_url)
+    print("请在浏览器完成图度授权（最长 5 分钟）。", flush=True)
 
-    deadline = time.time() + LOGIN_TIMEOUT_SECONDS
-    while time.time() < deadline:
-        time.sleep(interval)
+    deadline = time.monotonic() + LOGIN_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        time.sleep(min(interval, max(0, deadline - time.monotonic())))
+        if time.monotonic() >= deadline:
+            break
         status, body = service_post(AUTH_DEVICE_TOKEN, {"device_code": device_code}, timeout=20)
         data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else {}
         refresh_token = data.get("refresh_token")
@@ -921,26 +949,25 @@ def cmd_login(force=False, open_browser=True):
                 for _ in range(2):
                     kstatus, kbody = service_post_bearer(AUTH_STUDIO_KEY, access_token, timeout=15)
                     kd = kbody.get("data") if isinstance(kbody, dict) and isinstance(kbody.get("data"), dict) else {}
-                    if kstatus == 200 and isinstance(kd.get("key"), str) and kd["key"]:
+                    if 200 <= kstatus < 300 and isinstance(kd.get("key"), str) and kd["key"].strip():
                         studio_key = kd["key"]
                         break
                     if kstatus in (0, 500, 502, 503, 504):
                         time.sleep(1)
                         continue
-                    print(f"login: studio-key exchange failed ({kstatus}): {envelope_message(kbody)}")
+                    print(f"login: studio-key exchange failed ({kstatus})")
                     break
 
             if not studio_key:
-                # Keep the account sign-in, but do not fake a usable platform key.
-                write_device_keys(refresh_token, email, None)
-                print("login: 账号已登录，但服务未返回可用的 studio key。")
-                print("login: platform provider 仍不可用，请稍后重试 `python scripts/service.py login`。")
+                print("login: 未取得可用的 Studio 凭据，原有登录状态未改动。请稍后重试。")
                 return 1
 
-            write_device_keys(refresh_token, email, studio_key)
+            try:
+                write_device_keys(refresh_token, email, studio_key)
+            except (OSError, ValueError):
+                print("login: 无法保存图度登录状态，请检查文件格式和权限。", SETTINGS_FILE)
+                return 1
             print("login: 登录完成；platform key 已写入", SETTINGS_FILE)
-            if email:
-                print(f"login: account {email}")
             return 0 if settings_snapshot()["platform_plain"] else 1
         err = body.get("error") if isinstance(body, dict) else None
         err_code = err.get("code") if isinstance(err, dict) else None
@@ -948,7 +975,7 @@ def cmd_login(force=False, open_browser=True):
             if status == 429 or err_code == "slow_down":
                 interval = min(interval + 2, 10)
             continue
-        print(f"login: device authorization failed ({status}): {envelope_message(body)}")
+        print(f"login: device authorization failed ({status})")
         return 1
     print("login: 等待授权超时，请重试 `python scripts/service.py login`。")
     return 1

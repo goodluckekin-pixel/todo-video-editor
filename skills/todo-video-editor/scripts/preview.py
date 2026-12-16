@@ -15,52 +15,14 @@ import json
 import mimetypes
 import os
 import re
-import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-DEFAULT_OPENFILM = Path.home() / "bin" / ("openfilm.cmd" if os.name == "nt" else "openfilm")
-OPENFILM = os.environ.get("OPENFILM_BIN", str(DEFAULT_OPENFILM))
+# Use the same executable, environment and Studio session as service.py.
+from service import read_run as studio_run, run_openfilm as run
+
 PROJECTS = Path(os.environ.get("OPENFILM_PROJECTS", str(Path.home() / "Videos" / "OpenFilm" / "Projects")))
-OPENFILM_HOME = Path(os.environ.get("OPENFILM_HOME", str(Path.home() / ".openfilm")))
-RUN_FILE = OPENFILM_HOME / "run.json"
-ENV = dict(os.environ)
-ENV["OPENFILM_NO_BROWSER"] = "1"
-
-
-def run(args, cwd=None, timeout=900):
-    try:
-        p = subprocess.run([OPENFILM] + args, cwd=cwd, env=ENV, capture_output=True,
-                           text=True, timeout=timeout, encoding="utf-8", errors="replace")
-        out = (p.stdout or "") + (p.stderr or "")
-        return p.returncode, out.strip()
-    except FileNotFoundError:
-        return 127, ("openfilm not found. Run `python scripts/service.py doctor --fix`, "
-                     "then set OPENFILM_BIN to your openfilm launcher if needed.")
-    except subprocess.TimeoutExpired:
-        return 124, "openfilm timed out."
-    except Exception as e:
-        return 1, str(e)
-
-
-def studio_run():
-    """Return a live Studio run record, or None."""
-    try:
-        data = json.loads(RUN_FILE.read_text(encoding="utf-8"))
-        origin = data.get("origin")
-        key = data.get("key")
-        if not origin or not key:
-            return None
-        req = urllib.request.Request(f"{origin}/api/health")
-        with urllib.request.urlopen(req, timeout=2) as res:
-            body = json.loads(res.read().decode("utf-8", "replace"))
-        if body.get("product") != "openfilm-studio":
-            return None
-        return data
-    except Exception:
-        return None
 
 
 def wait_for_studio(timeout=60):
