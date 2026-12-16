@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "按 OpenFilm 原生规范创作视频（frame(t) + 一镜一页，画面风格由需求决定），用预设的图度线上服务生成配音、音乐、音效、图片、视频等素材，并预览、渲染 OpenFilm 项目。创作必须依照 OpenFilm：做/改画面前先读 npx -y openfilm@latest skill openfilm/film 全文，画面用 frame(t) 代码绘制；gateway API 只作素材来源，生图/生视频不是画面生成方式。素材生成直连 api.chutuhao.com 的 Studio Gateway，不经过插件宿主。做完视频默认交付常驻的 OpenFilm 原生 Studio 预览页，不主动导出 MP4。登录直连 api.chutuhao.com 设备授权，服务地址已预设。"
-version: "0.3.12"
+version: "0.3.13"
 ---
 
 # Todo Video Editor
@@ -253,8 +253,8 @@ python scripts/service.py models
 
 | verb | 必填参数 | 说明 |
 | --- | --- | --- |
-| `voice` | `--model <引擎ID>` | 查音色；服务端下发但当前提交作业返回「平台还不支持 verb=voice」，见下方说明 |
-| `tts` | `--text`、`--voice <音色ID>` | 配音；音色 ID 必填，见下方说明 |
+| `voice` | 无 | **查音色**：`get voice` 列出当前可用的全部 TTS 音色（`voiceId` / 名称 / 语言 / 性别），是 `--voice` 的权威来源 |
+| `tts` | `--text`、`--voice <音色ID>` | 配音；音色 ID 用 `get voice` 查，见下方说明 |
 | `music` | `--prompt` | 背景音乐 |
 | `sfx` | `--prompt` | 音效 |
 | `image` | `--prompt` | 素材图 |
@@ -267,9 +267,14 @@ python scripts/service.py models
 
 其他常用可选参数：`--sec`（时长）、`--ratio`（比例）、`--out`（输出路径），按 verb 支持情况传。
 
-**音色 ID 从哪来**：`tts` 的 `--voice` 必填，音色 ID **不在 capabilities 里**（capabilities 只给模型，不给音色）。用已知音色 ID，例如 `--voice "zh_female_tuanzi_uranus_bigtts"`；若不确定可用音色，先做一次最小生成试探，报错会指出问题。
+**音色 ID 从哪来**：先跑 `get voice`，它会列出服务端当前全部可用音色及其 `voiceId`；把其中的 `voiceId` 传给 `tts` 的 `--voice`。音色 ID **不在 capabilities 里**（capabilities 只给模型），只能从 `get voice` 查。例如：
 
-**关于 `voice` verb**：服务端 capabilities 里下发了 `voice`，模型与 `tts` 相同（`seed-tts-2.0` / `seed-icl-2.0`），语义是按引擎查询可用音色，调用参数用 `--model <引擎ID>`。但实测当前提交作业会返回 `HTTP 400: 平台还不支持 verb="voice"`——这是服务端尚未开通该接口，不是参数错误。需要音色时按上面的 `tts` 用已知 ID 即可；等服务端开通后 `voice` 会直接可用，无需改 skill。
+```bash
+python scripts/service.py get voice    # 列出全部音色，取 voiceId
+python scripts/service.py get tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts"
+```
+
+**关于 `voice` verb**：`voice` 是**查询接口**，走网关的 `/studio/voices`，不是生成作业——所以 `get voice` 不需要 `--model`、不提交 `/studio/jobs`。早期把它当作业提交会报 `HTTP 400: 平台还不支持 verb="voice"`，那是调用方式错了，现已修正为直接查询音色列表。
 
 在项目目录内运行：
 
@@ -297,7 +302,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 - 做完视频**默认交付原生 Studio 预览页的 `PREVIEW_URL`**（形如 `http://127.0.0.1:4747/open?key=...&to=/projects/<id>`），绝不是 `film.html` 文件路径。若已有 Studio 在服务，用一次性 `preview.py open <项目>` 直接拿地址、不要重复起常驻 `studio` 任务；没有服务才用长期后台任务启动 `preview.py studio <项目>`。不要主动 `render` 或导出 MP4，只有明确要求导出时才 `preview.py render --confirmed`。
 - 不要用一次性 `openfilm open` / `preview.py open` 当常驻方案：它启动后立刻退出，子进程会被运行时清理，表现为页面“看一遍就打不开”。
 - 媒体生成直连 gateway，不进入 OpenFilm 插件宿主，也不注册任何 provider；skill 不携带插件文件。
-- 用 `service.py models` 查看服务端下发的全部 verb 和参数速查表；缺必填参数会被服务端 400 拒绝。个别 verb（如 `voice`）虽已下发但服务端暂未开通作业接口，调用会返回平台不支持，按速查表说明处理即可。
+- 用 `service.py models` 查看服务端下发的全部 verb 和参数速查表；缺必填参数会被服务端 400 拒绝。`tts` 的音色 ID 用 `service.py get voice` 查 `/studio/voices`，不要硬猜音色，也不要把 `voice` 当生成作业提交。
 - `look` 返回绝对路径，直接用看图工具打开；不要凭文字描述画面。
 - 任何生成媒体或排查环境前，先运行 `service.py doctor`；`doctor: NEEDS ACTION` 时运行 `doctor --fix`，复检通过前不要继续生成媒体。
 - 更新 skill 本体只用 `service.py update`；不要用 `doctor --fix` 假装更新，它只同步本机已有副本，不拉取远端新版。
@@ -316,6 +321,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 - 用户说“我要在时间轴上调 / 在网页里改” → 同一个 `PREVIEW_URL` 就是原生编辑页，无需换方案。
 - 用户说“导出 / 渲染视频 / 我要 MP4” → 先确认这是明确导出意图，再 `preview.py render --confirmed`。
 - 用户不知道项目在哪 → `preview.py projects`。
+- 用户说“有哪些音色 / 换音色 / 查声音” → `service.py get voice` 列出真实音色，再按 `voiceId` 配音。
 - 用户说“配音 / 生成音乐 / 音效 / 生图 / 抠图 / 转写 / 翻译 / 搜素材” → `service.py get ...`。
 - 用户说“为什么没连上 / 要配置什么” → `service.py status`；缺失时 `service.py login`，不要让用户填服务商配置。
 

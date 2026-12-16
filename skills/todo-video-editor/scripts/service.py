@@ -43,7 +43,7 @@ AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.3.12"
+SKILL_VERSION = "0.3.13"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -1068,13 +1068,32 @@ def cmd_models():
     return 0
 
 
+def cmd_voices():
+    """List the real, usable TTS voices from the gateway's /studio/voices endpoint.
+
+    `voice` is a query, not a generation verb: it must never be submitted as a
+    /studio/jobs job (that returns HTTP 400). This is the source of truth for
+    the --voice IDs accepted by `get tts`.
+    """
+    data, err = studio_get("/voices", timeout=30)
+    if err or not data:
+        print("error: cannot read voices from the fixed service")
+        if err:
+            print(err)
+        return 1
+    voices = data.get("voices") or []
+    print(f"family: {data.get('family', '-')}  version: {data.get('version', '-')}  voices: {len(voices)}")
+    print("voiceId\tname\tlanguage\tgender")
+    for v in voices:
+        if not isinstance(v, dict):
+            continue
+        print("\t".join(str(v.get(k) or "") for k in ("voiceId", "name", "language", "gender")))
+    return 0
+
+
 def cmd_get(project, args):
     if not args:
         print("error: media verb required, e.g. get tts --text '你好' --voice '<音色ID>'")
-        return 2
-    d = Path(project).resolve()
-    if not d.is_dir():
-        print("error: project folder not found:", d)
         return 2
 
     # Always call the fixed service gateway directly. Going through OpenFilm's
@@ -1083,6 +1102,15 @@ def cmd_get(project, args):
     # client_request_id, so a retry never pays twice.
     args = [a for a in args if a != "--direct"]
     verb = args[0] if args else ""
+
+    # `voice` lists usable TTS voice IDs; it is a query endpoint, not a job.
+    if verb == "voice":
+        return cmd_voices()
+
+    d = Path(project).resolve()
+    if not d.is_dir():
+        print("error: project folder not found:", d)
+        return 2
 
     options = parse_get_options(args)
     return direct_generate(str(d), verb, options)
