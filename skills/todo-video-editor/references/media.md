@@ -13,7 +13,7 @@ python scripts/service.py models
 **这里产出的都是素材，下载到 `assets/`，最后由你在 `film.html` 里用 clip 接入画面。** 不要用生图/生视频代替 `frame(t)` 画面创作——画面必须按上一节的 OpenFilm 规范用代码画。
 
 两个参数概念不要混：
-- `--model` 是生成引擎，如 `seed-tts-2.0`、`seed-icl-2.0`；可省略，省略时由服务端选默认。
+- `--model` 是生成引擎，如 `doubao-seed-tts-3.0`（火山豆包语音 3.0）；可省略，省略时由服务端选默认。
 - 其他 `--xxx` 都是该 verb 的业务参数，直接转发给服务端。**必填参数必须给**，否则服务端返回 `HTTP 400: xxx 必填`。
 
 当前可用 verb 及各自必填参数（`models` 为准，此处是速查）：
@@ -38,7 +38,7 @@ python scripts/service.py models
 
 ```bash
 python scripts/service.py get voice    # 列出全部音色，取 voiceId
-python scripts/service.py get tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts"
+python scripts/service.py get tts --text "你好" --voice "multi_female_tuanzi_v3_uranus_bigtts"
 ```
 
 **关于 `voice` verb**：`voice` 是**查询接口**，走网关的 `/studio/voices`，不是生成作业——所以 `get voice` 不需要 `--model`、不提交 `/studio/jobs`。早期把它当作业提交会报 `HTTP 400: 平台还不支持 verb="voice"`，那是调用方式错了，现已修正为直接查询音色列表。
@@ -46,7 +46,7 @@ python scripts/service.py get tts --text "你好" --voice "zh_female_tuanzi_uran
 在项目目录内运行：
 
 ```bash
-python scripts/service.py get tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts" --out assets/audio/vo/test.mp3
+python scripts/service.py get tts --text "你好" --voice "multi_female_tuanzi_v3_uranus_bigtts" --out assets/audio/vo/test.mp3
 python scripts/service.py get music --prompt "科技感背景音乐" --sec 15 --out assets/audio/music/bgm.mp3
 python scripts/service.py get sfx --prompt "清脆提示音" --sec 2 --out assets/audio/sfx/tip.mp3
 python scripts/service.py get image --prompt "产品海报" --ratio 16:9 --out assets/image/poster.png
@@ -55,7 +55,7 @@ python scripts/service.py get image --prompt "产品海报" --ratio 16:9 --out a
 如果不在项目目录：
 
 ```bash
-python scripts/service.py get --project "C:/.../项目" tts --text "你好" --voice "zh_female_tuanzi_uranus_bigtts"
+python scripts/service.py get --project "C:/.../项目" tts --text "你好" --voice "multi_female_tuanzi_v3_uranus_bigtts"
 ```
 
 脚本直连固定服务的 Studio Gateway：POST `/studio/jobs` 提交作业（用 `client_request_id` 保证幂等），GET `/jobs/{id}?wait=1` 轮询，下载结果到项目的 `assets/`。TTS 还会把逐词结果整理成 OpenFilm 期望的 VTT（一句一个 cue、句内时间戳标记）。
