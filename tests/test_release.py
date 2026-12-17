@@ -216,7 +216,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.3.15"
+        expected = "0.3.16"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
         self.assertEqual(json.loads((ROOT / "version.json").read_text())["version"], expected)
         self.assertEqual(json.loads((SKILL / "openfilm.json").read_text())["version"], expected)
