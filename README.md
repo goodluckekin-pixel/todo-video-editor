@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.3.16**
+Current version: **0.3.17**
 
 ## What is included
 
@@ -163,8 +163,10 @@ npm publish --access public
    - `skills/todo-video-editor/openfilm.json`
    - `skills/todo-video-editor/scripts/service.py`
 2. Change `version.json.package` to the new tag archive.
-3. Commit, tag, push.
-4. Publish npm.
+3. Update the current version above and the expected version in `tests/test_release.py`. Run the offline regression tests.
+4. Commit the release before tagging it. Check `git show HEAD:version.json` and confirm that the version and archive URL match the intended tag.
+5. Create the tag on that commit. Push `main` and the new tag together with `git push --atomic origin main <tag>`. Verify that the downloaded archive contains the same `version.json` and `SKILL_VERSION` as the release commit.
+6. Publish npm.
 
 Example for `v0.3.15`:
 

@@ -14,6 +14,10 @@ from unittest.mock import Mock, patch
 from test_release import cli, service, update_check, SKILL
 
 MANIFEST = {"name": "todo-video-editor", "version": "0.3.16", "package": "not-downloaded.zip"}
+# Entry point tests run against the actual installed version, unlike the fixed unit fixtures.
+_prefix, _patch = service.SKILL_VERSION.rsplit(".", 1)
+NEXT_VERSION = f"{_prefix}.{int(_patch) + 1}"
+NEWER_MANIFEST = dict(MANIFEST, version=NEXT_VERSION)
 SOURCE = "https://example.invalid/version.json"
 START = 1_800_000_000
 
@@ -124,20 +128,21 @@ class AutoUpdateTests(unittest.TestCase):
 
     def test_no_download_or_install_in_auto_mode(self):
         with patch.object(service, "RUNTIME_DIR", self.runtime), \
-                patch.object(service, "load_update_manifest", return_value=(SOURCE, MANIFEST)), \
+                patch.object(service, "load_update_manifest", return_value=(SOURCE, NEWER_MANIFEST)), \
                 patch.object(service, "fetch_update_package", side_effect=AssertionError("download not allowed")), \
                 patch.object(service, "install_skill_from", side_effect=AssertionError("install not allowed")), \
                 patch.object(service, "cmd_update", side_effect=AssertionError("update not allowed")):
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 self.assertEqual(service.auto_update_check(SOURCE), 0)
-            self.assertIn("AUTO_UPDATE: AVAILABLE local=0.3.15 remote=0.3.16", stdout.getvalue())
+            self.assertIn(f"AUTO_UPDATE: AVAILABLE local={service.SKILL_VERSION} remote={NEXT_VERSION}",
+                          stdout.getvalue())
             self.assertFalse((self.runtime / "update-staging").exists())
 
     def test_cli_startup_project_json_and_manual_check(self):
         directory = Path(self.temp.name)
         version_file = directory / "version.json"
-        version_file.write_text(json.dumps(MANIFEST), encoding="utf-8")
+        version_file.write_text(json.dumps(NEWER_MANIFEST), encoding="utf-8")
         projects = directory / "projects"
         projects.mkdir()
         env = dict(os.environ,

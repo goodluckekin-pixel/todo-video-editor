@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "使用 OpenFilm 原生规范制作、修改、剪辑和预览视频，以及列出、打开、继续制作已有项目；提供图度配音、配乐、音效、图片、视频素材及按需导出。首次使用提供示例；新建视频前检查主题、比例、受众，分镜文稿和音色确认后再正式制作。优先读取已安装 OpenFilm 的本地官方规范。"
-version: "0.3.16"
+version: "0.3.17"
 ---
 
 # Todo Video Editor

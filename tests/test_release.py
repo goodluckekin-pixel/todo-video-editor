@@ -192,7 +192,7 @@ class ReleaseTests(unittest.TestCase):
             args = [call.args[0] for call in run.call_args_list]
             registries = [a[a.index("--registry") + 1] for a in args]
             self.assertEqual(registries, ["https://registry.npmmirror.com", "https://registry.npmjs.org"])
-            self.assertEqual(service.OPENFILM, "/local/shim")
+            self.assertEqual(service.OPENFILM, str(Path("/local/shim")))
 
     def test_no_render_without_confirmation(self):
         proc = cli("preview.py", "render", ".")
@@ -216,9 +216,13 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.3.16"
+        expected = "0.3.17"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
-        self.assertEqual(json.loads((ROOT / "version.json").read_text())["version"], expected)
+        manifest = json.loads((ROOT / "version.json").read_text())
+        self.assertEqual(manifest["version"], expected)
+        self.assertEqual(manifest["package"],
+                         f"https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v{expected}.zip")
+        self.assertIn(f"Current version: **{expected}**", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((SKILL / "openfilm.json").read_text())["version"], expected)
         self.assertEqual(service.SKILL_VERSION, expected)
         skill = (SKILL / "SKILL.md").read_text()
