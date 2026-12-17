@@ -6,8 +6,8 @@ The service address and provider are fixed for this skill:
   TODO_PRODUCT_STUDIO_API_URL = https://api.chutuhao.com/api/v1
   provider                    = platform
 
-Users should not configure keys or providers by hand. This wrapper calls the
-built-in OpenFilm `platform` provider through `openfilm media get --via platform`.
+Users should not configure keys or providers by hand. Media generation calls
+the fixed Studio Gateway directly; OpenFilm handles composition and preview.
 
 Sign-in talks directly to the fixed service (api.chutuhao.com) with the Todos
 device authorization flow, then writes the long-lived key into OpenFilm's own
@@ -30,6 +30,9 @@ import webbrowser
 import zipfile
 from pathlib import Path
 
+from runtime_download import verified_download, remote_checksum, checksum_from_text, sha256_file
+from update_check import check_due, NETWORK_TIMEOUT_SECONDS
+
 SERVICE_API = "https://api.chutuhao.com/api/v1"
 SERVICE_STUDIO = f"{SERVICE_API}/studio"
 PROVIDER = "platform"
@@ -43,7 +46,7 @@ AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.3.13"
+SKILL_VERSION = "0.3.15"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -186,6 +189,133 @@ def openfilm_package():
             if data.get("name") == "openfilm":
                 return base
     return None
+
+
+def package_for_module(module):
+    """Verify the selected CLI belongs to a local OpenFilm npm package."""
+    if not module or not Path(module).is_file():
+        return None
+    module = Path(module).resolve()
+    for base in module.parents:
+        meta = base / "package.json"
+        try:
+            data = json.loads(meta.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if data.get("name") == "openfilm":
+            return base
+    return None
+
+
+def local_skill_package():
+    """Follow the actual launcher, never invoke npx or select a random cache entry."""
+    override = os.environ.get("OPENFILM_PACKAGE_DIR")
+    if override:
+        root = Path(override).expanduser().resolve()
+        if package_for_module(root / "bin" / "openfilm.mjs") == root:
+            return root
+        raise RuntimeError("OPENFILM_PACKAGE_DIR is not a valid OpenFilm package")
+    try:
+        launcher = Path(openfilm_path())
+    except RuntimeError:
+        return None
+    seen = set()
+    queue = [launcher]
+    npx_launcher = False
+    while queue:
+        path = queue.pop(0).resolve()
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        if path.suffix.lower() in (".mjs", ".js"):
+            root = package_for_module(path)
+            if root:
+                return root
+            continue
+        try:
+            content = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        npx_launcher |= bool(re.search(r"\bnpx(?:\.cmd)?\b.*\bopenfilm(?:@[^\s\"']+)?", content, re.I))
+        # Typical npm and Todo launchers: direct module, %dp0%/basedir wrapper,
+        # or a shim delegating to another installed openfilm launcher.
+        expanded = content.replace("%~dp0", str(path.parent) + os.sep)
+        for marker in ("%dp0%", "$basedir", "${basedir}"):
+            expanded = expanded.replace(marker, str(path.parent))
+        for line in expanded.splitlines():
+            for part in re.findall(r'"([^"]+)"|([^\s"\']+)', line):
+                candidate = part[0] or part[1]
+                if not re.search(r"(?:openfilm(?:\.cmd|\.exe|\.mjs|\.js)?|openfilm)$", candidate, re.I):
+                    continue
+                p = Path(candidate)
+                if not p.is_absolute():
+                    p = path.parent / p
+                if p.is_file():
+                    queue.append(p)
+        for candidate in (path.parent / "node_modules/openfilm/bin/openfilm.mjs",
+                          path.parent / "../lib/node_modules/openfilm/bin/openfilm.mjs"):
+            if candidate.is_file() and not npx_launcher:
+                queue.append(candidate)
+    if npx_launcher:
+        # Old versions could create a npx shim. Reuse only an unambiguous
+        # cached package; no network or automatic @latest upgrade.
+        caches = [Path(os.environ["NPM_CONFIG_CACHE"])] if os.environ.get("NPM_CONFIG_CACHE") else [
+            Path.home() / ".npm",
+            Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local"))) / "npm-cache",
+        ]
+        roots = {root for cache in caches
+                 for module in cache.glob("_npx/*/node_modules/openfilm/bin/openfilm.mjs")
+                 if (root := package_for_module(module))}
+        if len(roots) == 1:
+            return roots.pop()
+        if len(roots) > 1:
+            raise RuntimeError("multiple cached OpenFilm versions; point OPENFILM_PACKAGE_DIR to the installed package")
+    return None
+
+
+def cmd_skill(args):
+    """Print the complete official guide bundled with the active local CLI."""
+    if len(args) != 1 or args[0] not in ("film", "media", "cut"):
+        print("usage: service.py skill film|media|cut", file=sys.stderr)
+        return 2
+    kind = args[0]
+    try:
+        root = local_skill_package()
+    except RuntimeError as exc:
+        print(f"local skill: {exc}", file=sys.stderr)
+        return 1
+    if not root:
+        print("local OpenFilm package not found; run doctor --fix --no-login once, "
+              "or point OPENFILM_PACKAGE_DIR to the installed npm package. No network guide was fetched.",
+              file=sys.stderr)
+        return 1
+    version = json.loads((root / "package.json").read_text(encoding="utf-8")).get("version", "unknown")
+    print(f"OPENFILM_SKILL_VERSION: {version}", file=sys.stderr)
+    # Prefer exact bundled files: no subprocess, registry, browser, or service.
+    for rel in (f"plugins/{kind}/skills/{kind}/SKILL.md",
+                f"library/skills/{kind}/SKILL.md",
+                f"manual/{kind}/SKILL.md",
+                f"skills/{kind}/SKILL.md"):
+        guide = root / rel
+        if guide.is_file():
+            print(f"OPENFILM_SKILL_SOURCE: {guide}", file=sys.stderr)
+            print(guide.read_text(encoding="utf-8-sig"))
+            return 0
+    # Different releases may arrange their own resources differently. Ask
+    # exactly the installed CLI to print them, not npx or a remote repository.
+    module = root / "bin" / "openfilm.mjs"
+    node = shutil.which("node", path=runtime_path_env())
+    if node and module.is_file():
+        code, out = run_command([node, module, "skill", f"openfilm/{kind}"],
+                                env=base_env(), timeout=45, quiet=True)
+        if code == 0 and out.strip():
+            print(f"OPENFILM_SKILL_SOURCE: {module}", file=sys.stderr)
+            print(out)
+            return 0
+        print(out, file=sys.stderr)
+    print("local official guide unavailable; do not substitute an unrelated/latest guide without the user choosing an update.",
+          file=sys.stderr)
+    return 1
 
 
 def fetch_capabilities():
@@ -567,13 +697,30 @@ def fix_node():
         print("     Install Node 22.18+ from https://nodejs.org and rerun doctor --fix.")
         return False
     try:
-        data = http_json("https://nodejs.org/dist/index.json")
-        candidates = [x for x in data if x.get("lts") and version_tuple(x.get("version")) >= (22, 18, 0)]
-        if not candidates:
-            raise RuntimeError("no Node 22.18+ LTS release found")
-        tag = candidates[0]["version"]
-        url = f"https://nodejs.org/dist/{tag}/node-{tag}-win-x64.zip"
-        zpath = download_file(url, RUNTIME_CACHE / f"node-{tag}-win-x64.zip")
+        official = "https://nodejs.org/dist"
+        mirror = os.environ.get("TODO_VIDEO_EDITOR_NODE_MIRROR", "https://npmmirror.com/mirrors/node").rstrip("/")
+        sources = list(dict.fromkeys([mirror, official]))
+        zpath = None
+        for source in sources:
+            try:
+                if not source.startswith("https://"):
+                    raise ValueError("Node mirror must use HTTPS")
+                print("node source:", source, flush=True)
+                data = http_json(source + "/index.json", timeout=12)
+                candidates = [x for x in data if x.get("lts") and version_tuple(x.get("version")) >= (22, 18, 0)]
+                if not candidates:
+                    raise RuntimeError("no Node 22.18+ LTS release found")
+                tag = candidates[0]["version"]
+                if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+                    raise ValueError("invalid Node version")
+                filename = f"node-{tag}-win-x64.zip"
+                expected = remote_checksum(f"{source}/{tag}/SHASUMS256.txt", filename)
+                zpath = verified_download(f"{source}/{tag}/{filename}", RUNTIME_CACHE / filename, expected)
+                break
+            except Exception as exc:
+                print("node source failed:", exc, flush=True)
+        if zpath is None:
+            raise RuntimeError("all Node sources failed")
         target = RUNTIME_DIR / "node"
         target.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zpath) as zf:
@@ -587,10 +734,42 @@ def fix_node():
         add_runtime_bin(root)
         ver, found = node_version()
         print(f"node: installed ({'.'.join(map(str, ver)) if ver else 'unknown'} at {root})")
-        return bool(ver)
+        return bool(ver and ver >= (22, 18, 0))
     except Exception as e:
         print(f"node: install failed ({e})")
         return False
+
+
+FFMPEG_OFFICIAL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+
+
+def obtain_ffmpeg_archive():
+    """Use a verified local/custom CDN archive before the original build source."""
+    archive = RUNTIME_CACHE / "ffmpeg-release-essentials.zip"
+    receipt = archive.with_suffix(".zip.sha256")
+    custom = os.environ.get("TODO_VIDEO_EDITOR_FFMPEG_URL", "").strip()
+    expected = os.environ.get("TODO_VIDEO_EDITOR_FFMPEG_SHA256", "").strip().lower()
+    if custom:
+        try:
+            if not re.fullmatch(r"[0-9a-f]{64}", expected):
+                raise ValueError("custom FFmpeg source requires TODO_VIDEO_EDITOR_FFMPEG_SHA256")
+            path = verified_download(custom, archive, expected)
+            receipt.write_text(expected + "\n", encoding="ascii")
+            return path
+        except Exception as exc:
+            print(f"ffmpeg custom source failed ({exc}); falling back to Gyan.dev", flush=True)
+    if archive.is_file() and receipt.is_file():
+        try:
+            cached_sha = checksum_from_text(receipt.read_text(encoding="ascii"))
+            if sha256_file(archive) == cached_sha:
+                print("ffmpeg: verified runtime cache hit:", archive, flush=True)
+                return archive
+        except (OSError, ValueError):
+            pass
+    expected = remote_checksum(FFMPEG_OFFICIAL + ".sha256")
+    path = verified_download(FFMPEG_OFFICIAL, archive, expected)
+    receipt.write_text(expected + "\n", encoding="ascii")
+    return path
 
 
 def fix_ffmpeg():
@@ -603,8 +782,7 @@ def fix_ffmpeg():
         print("     Install ffmpeg and ffprobe, then rerun doctor --fix.")
         return False
     try:
-        url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-        zpath = download_file(url, RUNTIME_CACHE / "ffmpeg-release-essentials.zip")
+        zpath = obtain_ffmpeg_archive()
         target = RUNTIME_DIR / "ffmpeg"
         target.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zpath) as zf:
@@ -670,25 +848,27 @@ def install_openfilm():
     print("openfilm: missing; installing the CLI")
     if not fix_node():
         return False
-    code, _ = run_command(["npm", "install", "-g", "openfilm@latest", "--no-audit", "--no-fund"],
-                          env=base_env(), timeout=1200)
-    found = openfilm_global_bin()
-    if found:
-        shim = write_openfilm_shim([found])
-        print(f"openfilm: installed ({found}); shim: {shim}")
-    else:
-        # npx caches the package after the first run, so this is still a one-time download.
-        npx = shutil.which("npx", path=runtime_path_env()) or "npx"
-        shim = write_openfilm_shim([npx, "-y", "openfilm@latest"])
-        print(f"openfilm: npm global bin not found; using npx shim: {shim}")
-    OPENFILM = str(shim)
-    try:
-        exe = openfilm_path()
-        print(f"openfilm: ok ({exe})")
-        return True
-    except Exception as e:
-        print(f"openfilm: install failed ({e})")
-        return False
+    mirror = os.environ.get("TODO_VIDEO_EDITOR_NPM_REGISTRY", "https://registry.npmmirror.com").rstrip("/")
+    sources = list(dict.fromkeys([mirror, "https://registry.npmjs.org"]))
+    for source in sources:
+        if not source.startswith("https://"):
+            print("openfilm: skipping non-HTTPS registry", source)
+            continue
+        code, _ = run_command(["npm", "install", "-g", "openfilm@latest", "--no-audit", "--no-fund",
+                               "--registry", source, "--fetch-retries=1", "--fetch-timeout=30000"],
+                              env=base_env(), timeout=600)
+        if code == 0:
+            found = openfilm_global_bin()
+            if not found:
+                print("openfilm: install returned success but local launcher not found")
+                continue
+            shim = write_openfilm_shim([found])
+            OPENFILM = str(shim)
+            print(f"openfilm: installed ({found}); shim: {shim}")
+            return True
+        print("openfilm: registry failed:", source, flush=True)
+    print("openfilm: local installation failed; not creating a network-dependent npx shim")
+    return False
 
 
 def parse_doctor_problems(out):
@@ -1468,19 +1648,42 @@ def install_skill_from(source_root, targets):
         print(f"update installed: {dest}")
 
 
-def load_update_manifest(explicit=None):
+def load_update_manifest(explicit=None, timeout=30):
     location = manifest_location(explicit)
     if not location:
         raise RuntimeError(
             "update source is not configured. Set TODO_VIDEO_EDITOR_UPDATE_MANIFEST "
             "or add update.manifest to .source.json."
         )
-    data = json.loads(read_text_location(location))
+    data = json.loads(read_text_location(location, timeout=timeout))
     if not isinstance(data, dict) or not data.get("version"):
         raise RuntimeError(f"invalid update manifest: {location}")
     if data.get("name") and data.get("name") != SKILL_NAME:
         raise RuntimeError(f"update manifest is for {data.get('name')}, expected {SKILL_NAME}")
     return location, data
+
+
+def auto_update_check(explicit=None, *, announce_only=False):
+    """Cached check, never downloads or installs an update.
+
+    Explicit startup checks print a token on stdout for the agent. Automatic
+    command hooks only print an available update to stderr, preserving stdout
+    contracts such as project JSON, voice lists and local guide contents.
+    """
+    try:
+        source = manifest_location(explicit)
+        result = check_due(RUNTIME_DIR, source, SKILL_VERSION,
+                           lambda: load_update_manifest(source, timeout=NETWORK_TIMEOUT_SECONDS - 1)[1])
+    except Exception:
+        result = {"status": "SKIPPED"}
+    status = result["status"]
+    if status == "AVAILABLE":
+        stream = sys.stderr if announce_only else sys.stdout
+        print(f"AUTO_UPDATE: AVAILABLE local={result['local']} remote={result['remote']}", file=stream)
+        print("New Todo Video Editor release. Ask the user before running service.py update.", file=stream)
+    elif not announce_only:
+        print(f"AUTO_UPDATE: {status}")
+    return 0
 
 
 def cmd_update_check(explicit=None):
@@ -1532,6 +1735,7 @@ def cmd_update(explicit=None, project="."):
 
 def parse_update_args(rest):
     check = False
+    auto = False
     manifest = None
     project = "."
     i = 0
@@ -1539,6 +1743,9 @@ def parse_update_args(rest):
         arg = rest[i]
         if arg == "--check":
             check = True
+            i += 1
+        elif arg == "--auto":
+            auto = True
             i += 1
         elif arg in ("--manifest", "--source"):
             if i + 1 >= len(rest):
@@ -1555,7 +1762,10 @@ def parse_update_args(rest):
         else:
             print("unknown option:", arg)
             return None
-    return check, manifest, project
+    if check and auto:
+        print("error: --check and --auto are mutually exclusive")
+        return None
+    return check, auto, manifest, project
 
 
 def parse_doctor_args(rest, allow_fix=False):
@@ -1589,6 +1799,10 @@ def main():
         return 2
     cmd = sys.argv[1]
     rest = sys.argv[2:]
+    if cmd in ("status", "doctor", "fix", "models", "login", "get"):
+        auto_update_check(announce_only=True)
+    if cmd == "skill":
+        return cmd_skill(rest)
     if cmd == "status":
         return cmd_status()
     if cmd == "doctor":
@@ -1607,7 +1821,9 @@ def main():
         parsed = parse_update_args(rest)
         if parsed is None:
             return 2
-        check, manifest, project = parsed
+        check, auto, manifest, project = parsed
+        if auto:
+            return auto_update_check(manifest)
         return cmd_update_check(manifest) if check else cmd_update(manifest, project)
     if cmd == "models":
         return cmd_models()

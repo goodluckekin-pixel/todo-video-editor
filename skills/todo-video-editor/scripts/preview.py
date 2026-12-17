@@ -13,6 +13,7 @@ Wraps the local openfilm CLI for the preview-first workflow:
 background task and the native Studio page stays available across tool calls.
 This is intentionally NOT an MCP server and installs no dependencies.
 """
+import argparse
 import json
 import os
 import re
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 SERVICE_API = "https://api.chutuhao.com/api/v1"
@@ -289,32 +291,73 @@ def cmd_render(project, extra):
     return code
 
 
-def cmd_projects(limit):
+def cmd_projects(args):
+    """List the configured project library without starting Studio or the gateway."""
+    parser = argparse.ArgumentParser(prog="preview.py projects")
+    parser.add_argument("limit", nargs="?", type=int, default=None)
+    parser.add_argument("--all", action="store_true", help="return every project")
+    parser.add_argument("--json", action="store_true", help="machine-readable result")
+    options = parser.parse_args(args)
+    if options.limit is not None and options.limit <= 0:
+        parser.error("limit must be positive")
+    if options.all and options.limit is not None:
+        parser.error("choose either --all or a limit")
     rows = []
-    if PROJECTS.is_dir():
-        for d in PROJECTS.iterdir():
-            if d.is_dir() and (d / "film.html").exists():
-                rows.append((d.stat().st_mtime, d.name, str(d)))
-    rows.sort(reverse=True)
-    for _, name, path in rows[:int(limit)]:
-        print(f"{name}\t{path}")
-    if not rows:
-        print("no projects with film.html found")
+    try:
+        if PROJECTS.is_dir():
+            for d in PROJECTS.iterdir():
+                film = d / "film.html"
+                if d.is_dir() and film.is_file():
+                    try:
+                        # Film edits may not change the directory mtime.
+                        changed = max(d.stat().st_mtime, film.stat().st_mtime)
+                        rows.append((changed, d.name, str(d.resolve())))
+                    except FileNotFoundError:
+                        continue  # project disappeared during enumeration
+        elif PROJECTS.exists():
+            raise NotADirectoryError(str(PROJECTS))
+    except OSError as exc:
+        print(f"error: cannot list project library: {exc}", file=sys.stderr)
+        return 1
+    rows.sort(key=lambda row: (-row[0], row[1].casefold(), row[2]))
+    selected = rows if options.all else rows[:options.limit or 20]
+    if options.json:
+        print(json.dumps({
+            "root": str(PROJECTS.resolve()),
+            "total": len(rows),
+            "returned": len(selected),
+            "projects": [
+                {"index": i, "name": name, "path": path,
+                 "modified_at": datetime.fromtimestamp(stamp, timezone.utc).isoformat()}
+                for i, (stamp, name, path) in enumerate(selected, 1)
+            ],
+        }, ensure_ascii=False, indent=2))
+    else:
+        for _, name, path in selected:
+            print(f"{name}\t{path}")
+        if not rows:
+            print("no projects with film.html found")
     return 0
-
 
 def main():
     # A background task captures stdout instead of giving us a TTY. Without
     # line buffering the preview URL would stay in the buffer and the caller
     # could not open the page until the process exits.
     try:
-        sys.stdout.reconfigure(line_buffering=True)
+        sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     except Exception:
         pass
     if len(sys.argv) < 2:
         print(__doc__); return 2
     cmd = sys.argv[1]
     a = sys.argv[2:]
+    if cmd in ("projects", "studio", "open", "serve"):
+        # Shared cache with service.py; only an available-update notice goes to stderr.
+        try:
+            from service import auto_update_check
+            auto_update_check(announce_only=True)
+        except Exception:
+            pass  # optional reminder must not block local project handling
     if cmd == "studio":
         return cmd_studio(a[0] if a else "")
     if cmd == "look":
@@ -324,7 +367,7 @@ def main():
     if cmd == "render":
         return cmd_render(a[0], a[1:]) if a else (print("error: project required"), 2)[1]
     if cmd == "projects":
-        return cmd_projects(a[0] if a else "20")
+        return cmd_projects(a)
     print("unknown command:", cmd); return 2
 
 

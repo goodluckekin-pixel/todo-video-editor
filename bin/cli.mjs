@@ -71,7 +71,10 @@ function runDoctor(targets, project) {
   const args = [script, 'doctor', '--fix', '--no-login'];
   if (project && project !== '.') args.push('--project', project);
   console.log(`$ ${python} ${args.join(' ')}`);
-  const result = spawnSync(python, args, { stdio: 'inherit' });
+  const result = spawnSync(python, args, {
+    stdio: 'inherit',
+    env: { ...process.env, TODO_VIDEO_EDITOR_AUTO_UPDATE: '0' },
+  });
   return result.status == null ? 1 : result.status;
 }
 
@@ -111,11 +114,17 @@ function main() {
 
   console.log(`${command}: @chutuhao/todo-video-editor ${PKG.version}`);
   copySkill(targets);
+  console.log('\nSkill files installed. 以下为使用示例：');
+  console.log(fs.readFileSync(path.join(SKILL_SRC, 'references', 'onboarding.md'), 'utf8'));
   if (!options.fix) {
     console.log('doctor skipped (--no-fix)');
     return 0;
   }
-  return runDoctor(targets, options.project);
+  const status = runDoctor(targets, options.project);
+  if (status !== 0) {
+    console.log('技能文件已安装，但环境或登录尚未完全就绪。请按 doctor 提示处理；查询项目和帮助无需登录。');
+  }
+  return status;
 }
 
 try {
