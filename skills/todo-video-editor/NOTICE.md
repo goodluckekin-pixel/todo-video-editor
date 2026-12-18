@@ -42,6 +42,38 @@ SOFTWARE.
 
 “OpenFilm”是 OpenFilm 项目的名称与商标。本 skill 名为 **todo-video-editor**，由 todo / 图度提供，并非 OpenFilm 官方产品，也不表示获得 OpenFilm 项目的背书。本 skill 仅说明其与 OpenFilm 的兼容与依赖关系。
 
+## 引用了 explainer-video（视觉参考案例库）
+
+本 skill 内置 `visual-cases/` 视觉设计与动画技术参考案例库，来源于 **doorlessai/explainer-video**，仅用于拓展视觉决策与镜头规划思路，不注册为独立 Skill，不引入其导演、配音、媒体或渲染引擎。本 skill 不修改、不捆绑该项目的运行时代码，只保留每个案例的设计说明、原始元数据与可运行的 demo 源码作为参考，并按 OpenFilm 原生规范改写使用。
+
+explainer-video 采用 **MIT License**，版权与许可声明原文保留在 `visual-cases/LICENSE-explainer-video.txt`：
+
+```
+MIT License
+
+Copyright (c) 2026 Crazy Mei (@CrazyKaomei / github.com/kaomei)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+少数案例引用第三方地图、照片或数据，其出处与许可（如 CC BY 4.0 / CC BY 2.0）已在对应案例 `STYLE.md` 与 `visual-cases/INDEX.json` 的 `thirdPartyAssets` 字段逐条署名；实际使用时应保留原始署名与许可。
+
 ## 本 skill 自身的授权
 
 本 skill 自身的脚本与文档采用 MIT License（见发布包根目录 `LICENSE` 文件）。
