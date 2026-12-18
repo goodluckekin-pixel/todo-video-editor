@@ -1,6 +1,6 @@
 {
   "name": "@chutuhao/todo-video-editor",
-  "version": "0.3.18",
+  "version": "0.3.19",
   "description": "Install and update the local todo-video-editor agent skill for WorkBuddy and OpenFilm.",
   "type": "module",
   "bin": {
