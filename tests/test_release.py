@@ -23,6 +23,7 @@ sys.path.insert(0, str(SCRIPTS))
 import service
 import runtime_download
 import update_check
+import preview
 
 
 def cli(script, *args, env=None):
@@ -94,6 +95,26 @@ class ReleaseTests(unittest.TestCase):
                     self.assertIn("Full guide fixture.", out.getvalue())
                     self.assertIn("9.8.7", err.getvalue())
 
+    def test_guides_from_cmd_shim_with_openfilm_mjs_var(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root = self.make_package(base)
+            shim = base / "openfilm.cmd"
+            shim.write_text(
+                '@echo off\n'
+                f'set "OPENFILM_MJS={root / "bin/openfilm.mjs"}"\n'
+                'node "%OPENFILM_MJS%" %*\n',
+                encoding="utf-8",
+            )
+            with patch.object(service, "OPENFILM", str(shim)), patch.dict(os.environ, {"OPENFILM_PACKAGE_DIR": ""}), \
+                    patch.object(service, "run_command", side_effect=AssertionError("unexpected subprocess")), \
+                    patch.object(service.urllib.request, "urlopen", side_effect=AssertionError("unexpected network")):
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    self.assertEqual(service.cmd_skill(["film"]), 0)
+                self.assertIn("Official local film", out.getvalue())
+                self.assertIn("9.8.7", err.getvalue())
+
     def test_local_package_override_and_missing(self):
         with tempfile.TemporaryDirectory() as temp:
             root = self.make_package(Path(temp))
@@ -104,6 +125,30 @@ class ReleaseTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("not a valid OpenFilm package", proc.stderr)
             self.assertNotEqual(cli("service.py", "skill", "random", env=env).returncode, 0)
+
+    def test_strict_look_shot_intervals_and_samples(self):
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "film.html").write_text(
+                '<section>\n'
+                '<iframe id="s1" src="s1.html#t=0,4.5" at="0"></iframe>\n'
+                '<iframe id="s2" src="s2.html#t=0,3.0" at="4.5"></iframe>\n'
+                '</section>\n',
+                encoding="utf-8",
+            )
+            shots = preview.parse_shot_intervals(temp)
+            self.assertEqual([s["id"] for s in shots], ["s1", "s2"])
+            self.assertAlmostEqual(shots[0]["start"], 0.0)
+            self.assertAlmostEqual(shots[0]["end"], 4.5)
+            self.assertAlmostEqual(shots[1]["start"], 4.5)
+            self.assertAlmostEqual(shots[1]["end"], 7.5)
+            samples = preview.strict_sample_times(shots)
+            self.assertEqual(len(samples), 8)
+            self.assertEqual([s["key"] for s in samples[:4]],
+                             ["start", "mid", "expanded", "end"])
+            for shot in shots:
+                own = [s for s in samples if s["shot_id"] == shot["id"]]
+                self.assertTrue(all(shot["start"] <= s["t"] <= shot["end"] for s in own))
+                self.assertEqual(len({s["key"] for s in own}), 4)
 
     def test_runtime_hash_and_cache(self):
         with tempfile.TemporaryDirectory() as temp:

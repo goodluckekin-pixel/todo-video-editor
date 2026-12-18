@@ -242,6 +242,17 @@ def local_skill_package():
         expanded = content.replace("%~dp0", str(path.parent) + os.sep)
         for marker in ("%dp0%", "$basedir", "${basedir}"):
             expanded = expanded.replace(marker, str(path.parent))
+        # Windows launchers often point at the module through OPENFILM_MJS
+        # instead of putting openfilm.mjs in the command line.
+        match = re.search(r'OPENFILM_MJS\s*=\s*"?([^"\r\n]+)', expanded)
+        if match:
+            module = Path(match.group(1).strip())
+            if not module.is_absolute():
+                module = path.parent / module
+            if module.is_file():
+                root_from_module = package_for_module(module.resolve())
+                if root_from_module:
+                    return root_from_module
         for line in expanded.splitlines():
             for part in re.findall(r'"([^"]+)"|([^\s"\']+)', line):
                 candidate = part[0] or part[1]

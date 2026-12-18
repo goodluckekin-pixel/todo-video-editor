@@ -97,6 +97,8 @@ class VisualCaseTests(unittest.TestCase):
         self.assertIn("references/visual-cases.md", skill)
         self.assertIn("visual-cases/INDEX.json", skill)
         self.assertIn("按需参考案例", skill)
+        self.assertIn("是否需要提供 2～3 个音色试听", skill)
+        self.assertIn("直接由 AI", skill)
         # Confirmation node structure and priority are unchanged.
         self.assertIn("### 4.4 智能视觉决策", skill)
         self.assertIn("### 4.5 确认节点二：视觉风格选择", skill)
@@ -106,7 +108,8 @@ class VisualCaseTests(unittest.TestCase):
     def test_reference_doc_contract(self):
         doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
         for token in ("INDEX.json", "禁止全量加载", "frame(t)",
-                      "preserveDrawingBuffer", "HUD", "安全区", "没有合适案例"):
+                      "preserveDrawingBuffer", "HUD", "安全区", "没有合适案例",
+                      "按主题契合度决定借鉴深度", "命中不等于照抄", "demo/index.html"):
             self.assertIn(token, doc)
 
 

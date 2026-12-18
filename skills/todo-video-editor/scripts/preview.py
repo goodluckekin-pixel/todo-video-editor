@@ -241,10 +241,127 @@ def cmd_studio(project):
             return 1
 
 
-def cmd_look(project, times):
+def _look_images(out, project_dir):
+    """Extract absolute image paths from `openfilm film look` output."""
+    images = []
+    for line in out.splitlines():
+        text = line.strip()
+        if text.startswith("→"):
+            rel = text.lstrip("→ ").strip()
+            if rel:
+                images.append((project_dir / rel).resolve())
+    return images
+
+
+def parse_shot_intervals(project):
+    """Read shot intervals from film.html iframe src="#t=start,end" at="start"."""
+    film = Path(project) / "film.html"
+    if not film.is_file():
+        raise ValueError("film.html not found in project: " + str(project))
+    text = film.read_text(encoding="utf-8", errors="replace")
+    shots = []
+    for index, tag in enumerate(re.findall(r"<iframe\b[^>]*>", text, re.I)):
+        attrs = {k.lower(): v for k, _, v in
+                 re.findall(r"([:\w-]+)\s*=\s*([\"'])(.*?)\2", tag, re.I | re.S)}
+        src = attrs.get("src", "")
+        at_match = re.search(r"-?\d+(?:\.\d+)?", attrs.get("at", ""))
+        if not at_match:
+            continue
+        match = re.search(r"#t=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", src)
+        if not match:
+            continue
+        start = float(at_match.group(0))
+        duration = float(match.group(2)) - float(match.group(1))
+        if duration <= 0:
+            continue
+        shots.append({
+            "id": attrs.get("id") or f"s{index + 1}",
+            "start": start,
+            "end": start + duration,
+        })
+    if not shots:
+        raise ValueError("cannot parse shot intervals: expected iframe src=\"...#t=start,end\" and at=\"start\"")
+    shots.sort(key=lambda shot: shot["start"])
+    return shots
+
+
+def strict_sample_times(shots):
+    """Full-size frames for acceptance: start, mid, fully expanded, near end."""
+    labels = (("start", "开始"), ("mid", "中段"),
+              ("expanded", "完全展开"), ("end", "结束前"))
+    samples = []
+    for shot in shots:
+        start, end = float(shot["start"]), float(shot["end"])
+        duration = end - start
+        if duration <= 0:
+            continue
+        values = (
+            start + min(0.15 * duration, 0.5),
+            start + 0.5 * duration,
+            end - min(0.3, 0.08 * duration),
+            end - min(0.06, 0.02 * duration),
+        )
+        previous = start
+        for (key, label), value in zip(labels, values):
+            t = max(start, min(end, value))
+            if t <= previous + 0.01:
+                t = min(end, previous + 0.01)
+            previous = t
+            samples.append({
+                "shot_id": shot["id"], "key": key, "label": label,
+                "t": t, "time": f"{t:.2f}",
+            })
+    return samples
+
+
+def cmd_look_strict(project):
     d = Path(project)
     if not d.is_dir():
         print("error: project folder not found:", project); return 2
+    try:
+        shots = parse_shot_intervals(d)
+    except ValueError as exc:
+        print("error:", exc); return 2
+    samples = strict_sample_times(shots)
+    out_dir = d / "look-strict"
+    out_dir.mkdir(exist_ok=True)
+    print(f"STRICT LOOK: {len(shots)} shots, {len(samples)} full-size frames")
+    frame_labels, images, failed = [], [], False
+    for sample in samples:
+        code, out = run(["film", "look", sample["time"]], cwd=str(d), timeout=300)
+        print(out)
+        if code != 0:
+            failed = True
+            continue
+        found = _look_images(out, d)
+        if not found:
+            print(f"error: no image path returned for {sample['shot_id']} {sample['time']}s")
+            failed = True
+            continue
+        source = found[0]
+        suffix = source.suffix or ".png"
+        target = out_dir / f"{sample['shot_id']}-{sample['key']}-{sample['time']}s{suffix}"
+        shutil.copy2(source, target)
+        images.append(target)
+        frame_labels.append(f"{sample['shot_id']} {sample['label']} {sample['time']}s -> {target}")
+    print("\nFRAMES:")
+    for line in frame_labels:
+        print(line)
+    print("\nIMAGES:")
+    for image in images:
+        print(str(image))
+    if failed:
+        print("\n(strict look had failures)")
+        return 1
+    return 0
+
+
+def cmd_look(project, times="", strict=False):
+    d = Path(project)
+    if not d.is_dir():
+        print("error: project folder not found:", project); return 2
+    if strict:
+        return cmd_look_strict(project)
     args = ["film", "look"] + (times.split() if times else [])
     code, out = run(args, cwd=str(d), timeout=300)
     print(out)
@@ -361,7 +478,9 @@ def main():
     if cmd == "studio":
         return cmd_studio(a[0] if a else "")
     if cmd == "look":
-        return cmd_look(a[0] if a else ".", a[1] if len(a) > 1 else "")
+        strict = "--strict" in a
+        rest = [arg for arg in a if arg != "--strict"]
+        return cmd_look(rest[0] if rest else ".", rest[1] if len(rest) > 1 else "", strict)
     if cmd in ("open", "serve"):
         return cmd_open(a[0]) if a else (print("error: project required"), 2)[1]
     if cmd == "render":
