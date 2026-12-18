@@ -97,6 +97,8 @@ class VisualCaseTests(unittest.TestCase):
         self.assertIn("references/visual-cases.md", skill)
         self.assertIn("visual-cases/INDEX.json", skill)
         self.assertIn("按需参考案例", skill)
+        self.assertIn("学其方法、复用其技术", skill)
+        self.assertIn("主题、受众、难度或用途词", skill)
         self.assertIn("是否需要提供 2～3 个音色试听", skill)
         self.assertIn("直接由 AI", skill)
         # Confirmation node structure and priority are unchanged.
@@ -109,7 +111,7 @@ class VisualCaseTests(unittest.TestCase):
         doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
         for token in ("INDEX.json", "禁止全量加载", "frame(t)",
                       "preserveDrawingBuffer", "HUD", "安全区", "没有合适案例",
-                      "按主题契合度决定借鉴深度", "命中不等于照抄", "demo/index.html"):
+                      "学其方法，复用其技术", "demo/index.html"):
             self.assertIn(token, doc)
 
 

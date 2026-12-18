@@ -261,7 +261,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.3.20"
+        expected = "0.3.21"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
         manifest = json.loads((ROOT / "version.json").read_text())
         self.assertEqual(manifest["version"], expected)
