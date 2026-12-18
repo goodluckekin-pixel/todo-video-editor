@@ -46,7 +46,7 @@ AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.3.17"
+SKILL_VERSION = "0.3.18"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -341,7 +341,43 @@ def platform_key():
     return key if isinstance(key, str) and key else None
 
 
-def studio_get(path, payload=None, key=None, timeout=30):
+def saved_refresh_token():
+    """Read the account refresh token saved by a previous device login."""
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    token = (data.get("keys") or {}).get("openfilm")
+    return token if isinstance(token, str) and token else None
+
+
+def check_platform_key(timeout=10):
+    """Validate the current platform key against a real authenticated endpoint.
+
+    Returns (valid, auth_failed, detail). `auth_failed` is only True for 401/403,
+    so callers can tell an expired/invalid key (a refresh token may still work)
+    apart from a transient network or server error.
+    """
+    token = platform_key()
+    if not token:
+        return False, True, "no platform key"
+    req = urllib.request.Request(
+        f"{SERVICE_STUDIO}/voices",
+        headers={"User-Agent": "todo-video-editor", "Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            res.read()
+        return True, False, None
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            return False, True, f"HTTP {e.code}"
+        return False, False, f"HTTP {e.code}"
+    except Exception as e:
+        return False, False, str(e)
+
+
+def studio_get(path, payload=None, key=None, timeout=30, _auth_retried=False):
     """Call the fixed service's Studio Gateway. Returns (data, error)."""
     token = key or platform_key()
     if not token:
@@ -363,6 +399,19 @@ def studio_get(path, payload=None, key=None, timeout=30):
             return None, message or "service returned ok=false"
         return (parsed.get("data") if isinstance(parsed, dict) and parsed.get("data") is not None else parsed), None
     except urllib.error.HTTPError as e:
+        # An expired platform key must not fail a query while the saved account
+        # sign-in can still mint a fresh one. Refresh once, then retry. A fresh
+        # key is persisted by restore_key_from_refresh(), so the retry picks it
+        # up. Messages go to stderr to keep `get voice` output machine-readable.
+        if e.code in (401, 403) and not _auth_retried and key is None:
+            refresh = saved_refresh_token()
+            if refresh:
+                print("studio: platform key was rejected; refreshing from the saved account credential",
+                      file=sys.stderr)
+                if restore_key_from_refresh(refresh):
+                    return studio_get(path, payload=payload, timeout=timeout, _auth_retried=True)
+                print("studio: refresh failed; run `python scripts/service.py login` to re-authorize",
+                      file=sys.stderr)
         raw = e.read().decode("utf-8", "replace")
         try:
             parsed = json.loads(raw)
@@ -1198,10 +1247,14 @@ def cmd_fix(project=".", no_login=False):
         print("fix: login skipped (--no-login)")
     else:
         snap = settings_snapshot()
-        if snap["platform_plain"] and not snap["platform_expired"]:
+        # A stored key can still be rejected by the service; verify it before
+        # skipping login, otherwise an expired key leaves the skill unusable.
+        key_usable = (snap["platform_plain"] and not snap["platform_expired"]
+                      and check_platform_key()[0])
+        if key_usable:
             print("fix: platform key already usable")
         else:
-            print("fix: platform key missing/sealed/expired; starting api.chutuhao.com device login")
+            print("fix: platform key missing/sealed/expired/rejected; recovering credentials")
             rc = cmd_login(force=True)
             if rc != 0:
                 print("fix: login was not completed")
@@ -1393,24 +1446,29 @@ def cmd_login(force=False, open_browser=True):
 
     No local Studio and no OpenFilm source change are involved. The long-lived
     studio key is written straight into ~/.openfilm/providers.json.
+
+    A locally present key is not proof that the service still accepts it. When
+    the key exists but is rejected, the saved refresh token is tried first;
+    only a failed refresh falls back to a fresh browser authorization.
     """
     snap = settings_snapshot()
     if not force and snap["platform_plain"] and not snap["platform_expired"]:
-        print("already signed in; platform key is present and usable.")
-        return 0
+        valid, auth_failed, detail = check_platform_key()
+        if valid:
+            print("already signed in; platform key is present and accepted by the service.")
+            return 0
+        if auth_failed:
+            print(f"login: platform key was rejected by the service ({detail}); trying the saved account credential")
+        else:
+            print(f"login: could not verify the platform key ({detail}); trying the saved account credential")
 
     print(f"== todo-video-editor login {SKILL_VERSION} ==")
     print(f"service: {SERVICE_API}")
 
     # If a previous sign-in already saved a refresh token, restore the platform
     # key from it before starting a new device flow. No re-authorization needed.
-    try:
-        saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        saved = {}
-    saved_refresh = (saved.get("keys") or {}).get("openfilm")
-    if isinstance(saved_refresh, str) and saved_refresh:
-        print("login: found saved account credential; trying to restore the platform key without re-authorizing")
+    saved_refresh = saved_refresh_token()
+    if saved_refresh:
         restored = restore_key_from_refresh(saved_refresh)
         if restored:
             print("login: platform key restored; no browser authorization needed")
@@ -1828,11 +1886,12 @@ def main():
     if cmd == "models":
         return cmd_models()
     if cmd == "login":
-        unknown = [x for x in rest if x != "--no-browser"]
+        force = "--force" in rest
+        unknown = [x for x in rest if x not in ("--no-browser", "--force")]
         if unknown:
             print("unknown option:", unknown[0])
             return 2
-        return cmd_login(force=False, open_browser="--no-browser" not in rest)
+        return cmd_login(force=force, open_browser="--no-browser" not in rest)
     if cmd == "get":
         project = "."
         if rest and rest[0] == "--project":

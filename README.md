@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.3.17**
+Current version: **0.3.18**
 
 ## What is included
 
@@ -180,9 +180,9 @@ Example for `v0.3.15`:
 
 ## Notes
 
-- **Creation follows OpenFilm.** Before making or changing a picture, read `python scripts/service.py skill film` in full from the installed skill directory and draw frames with a pure `frame(t)`, one shot per page. The Todo Studio Gateway is a **materials supplier only** — `get image` / `get video` produce assets for `assets/`, never the picture itself.
+- **Creation follows OpenFilm.** Before making or changing a picture, read `python scripts/service.py skill film` in full from the installed skill directory and use OpenFilm native timeline clips. Custom code shots use a pure `frame(t)`, one shot per page; images and videos (including those produced by Todo Studio Gateway) may be placed directly on the timeline as complete shots. Choose code, media-only editing, or mixed media according to the request; code shots are not mandatory.
 - No API keys or credentials are stored in this package.
-- Sign-in goes directly to `api.chutuhao.com` via the device flow; the long-lived key is written into the user's OpenFilm `providers.json`. OpenFilm source is not modified.
+- Sign-in goes directly to `api.chutuhao.com` via the device flow; the long-lived key is written into the user's OpenFilm `providers.json`. OpenFilm source is not modified. If the stored key is rejected (HTTP 401), the skill first restores a fresh key from the saved refresh token and retries; browser authorization is only used when that fails. `service.py login --force` explicitly skips the local check, and `login --no-browser` suppresses auto-opening the browser.
 - Runtime repair is handled by `doctor --fix`.
 - Default preview is the native OpenFilm Studio page (`preview.py studio`, start it as a long-running background task so Studio stays alive). Media generation calls the Todo Studio Gateway directly (`service.py get`) with no provider plugin registered in OpenFilm. MP4 rendering requires explicit `--confirmed`.
 - **Attribution:** this skill follows OpenFilm's native film conventions and calls the local `openfilm` CLI. It references the OpenFilm project (MIT License). See `skills/todo-video-editor/NOTICE.md` for the full attribution, OpenFilm's copyright/license notice and trademark note; the skill itself is MIT (root `LICENSE`). This is not an official OpenFilm product and does not modify OpenFilm's source.

@@ -8,9 +8,9 @@ python scripts/service.py models
 
 直接读取 `https://api.chutuhao.com/api/v1/studio/capabilities`，列出服务端当前下发的 verbs 与 models。不启动 Studio，不依赖插件，也不写死模型列表——服务端下发什么就显示什么。每个 verb 的调用参数见下方速查表。
 
-### 生成素材（不是画面）
+### 生成素材与镜头画面
 
-**这里产出的都是素材，下载到 `assets/`，最后由你在 `film.html` 里用 clip 接入画面。** 不要用生图/生视频代替 `frame(t)` 画面创作——画面必须按上一节的 OpenFilm 规范用代码画。
+**产出的媒体下载到 `assets/`，由 `film.html` 中的原生 clip 组织。** 生成的图片和视频可以直接作为完整镜头，也可以与代码动效混合；纯媒体剪辑不需要额外编写 `frame(t)` 页面。仅自定义代码镜头遵循 OpenFilm 的 `frame(t)` 和一镜一页规范。根据用户需求自主选择表现形式。
 
 两个参数概念不要混：
 - `--model` 是生成引擎，如 `doubao-seed-tts-3.0`（火山豆包语音 3.0）；可省略，省略时由服务端选默认。

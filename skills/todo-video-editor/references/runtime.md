@@ -138,23 +138,27 @@ python scripts/service.py status
 - 账号登录状态 / platform key 是否已连接（不打印 key）
 - `/studio/capabilities` 是否可达、服务端开放了哪些 verbs
 
-如果状态显示 `sealed (desktop app only)`，说明凭据是桌面端封存的；由 skill 自己启动的 CLI Studio 读不到它，需要运行一次 `service.py login`，让 skill 拿到可用的本地登录态。若显示 `expired (run login again)`，说明 key 已过期，需要重新授权。
+如果状态显示 `sealed (desktop app only)`，说明凭据是桌面端封存的；由 skill 自己启动的 CLI Studio 读不到它，需要运行一次 `service.py login`，让 skill 拿到可用的本地登录态。若显示 `expired (run login again)`，说明 key 已过期，需要重新授权。注意本地存在 key 并不代表服务端仍接受它：状态显示有 key、但 `get voice` / `get tts` 返回 401 时，优先按下面的自动刷新流程恢复，不要直接判定需要浏览器授权。
 
-### 登录
+### 登录与凭据刷新
 
 ```bash
 python scripts/service.py login
 # 不方便自动打开浏览器时：
 python scripts/service.py login --no-browser
+# 跳过本地校验，强制重新换取 key（仍先尝试 refresh token，必要时才要求浏览器授权）：
+python scripts/service.py login --force
 ```
 
 登录完全由 skill 自己完成，不启动本地 Studio，也不改 OpenFilm 代码：
 
-1. `POST https://api.chutuhao.com/api/v1/auth/todo/device` 申请设备码
-2. 打印并尝试打开 `verification_url`，用户在浏览器完成授权
-3. 按返回的 `interval` 轮询 `POST .../auth/todo/device/token`，`428` 表示继续等待
-4. 拿到 `refresh_token` / `access_token` 后，`POST .../todo/studio-key` 换取长期 key
-5. 写入 `~/.openfilm/providers.json`：`keys.openfilm`、`keys.platform`、`accounts`、`platformKeyAccount`，并清理 `expiredPlatformAccount` / `off`
+1. 校验本地 platform key 是否仍被服务端接受（登录与 `doctor --fix` 都会校验，不再仅凭 key 存在就跳过）
+2. 若 key 失效，先用已保存的 `refresh_token` 调用 `POST .../auth/todo/refresh` 换取新的 access token，再 `POST .../todo/studio-key` 换取长期 key，全过程无需浏览器
+3. 只有 refresh token 也失效时，才走设备授权：`POST https://api.chutuhao.com/api/v1/auth/todo/device` 申请设备码
+4. 打印并尝试打开 `verification_url`，用户在浏览器完成授权
+5. 按返回的 `interval` 轮询 `POST .../auth/todo/device/token`，`428` 表示继续等待
+6. 拿到 `refresh_token` / `access_token` 后，`POST .../todo/studio-key` 换取长期 key
+7. 写入 `~/.openfilm/providers.json`：`keys.openfilm`、`keys.platform`、`accounts`、`platformKeyAccount`，并清理 `expiredPlatformAccount` / `off`
 
-之后不再需要配置 key。`doctor --fix` 在检测到 key 缺失、过期或被封存时会自动调用这个流程；登录页仍需用户在浏览器完成授权，skill 会自动等待结果（最长 5 分钟）。
+之后不再需要配置 key。日常查询/生成遇到 401/403 时，`studio` 会自动用已保存的 refresh token 换 key 并重试一次，刷新提示只写到 stderr。`doctor --fix` 在检测到 key 缺失、过期、被封存或被服务端拒绝时会自动走同一恢复流程；只有 refresh token 也失效才需要用户在浏览器完成授权，skill 会自动等待结果（最长 5 分钟）。
 

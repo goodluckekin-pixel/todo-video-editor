@@ -4,7 +4,7 @@
 
 ## 引用了 OpenFilm
 
-- **创作规范**：本 skill 要求“做/改画面前先通过 `python scripts/service.py skill film` 读取当前本机 OpenFilm 的官方规范”，遵循其 `frame(t)` 纯函数、一镜一页、页面无声音、素材以 clip 接入等官方约定。
+- **创作规范**：本 skill 要求“做/改画面前先通过 `python scripts/service.py skill film` 读取当前本机 OpenFilm 的官方规范”，遵循其自定义代码镜头的 `frame(t)` 纯函数、一镜一页、页面无声音，以及图片、视频等素材以原生 clip 接入时间轴的官方约定。
 - **运行时**：预览、抽帧（look）、渲染（render）均调用本机 `openfilm` CLI；登录凭据写入 OpenFilm 的 `providers.json`。
 - **不修改源码**：本 skill 不修改、不捆绑、不重新分发 OpenFilm 的源代码，只在其之上提供预设的图度线上素材服务与自动化脚本。
 
