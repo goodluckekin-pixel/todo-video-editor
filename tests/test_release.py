@@ -150,6 +150,26 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue(all(shot["start"] <= s["t"] <= shot["end"] for s in own))
                 self.assertEqual(len({s["key"] for s in own}), 4)
 
+    def test_graded_look_one_expanded_frame_per_shot(self):
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "film.html").write_text(
+                '<section>\n'
+                '<iframe id="s1" src="s1.html#t=0,4.5" at="0"></iframe>\n'
+                '<iframe id="s2" src="s2.html#t=0,3.0" at="4.5"></iframe>\n'
+                '</section>\n',
+                encoding="utf-8",
+            )
+            shots = preview.parse_shot_intervals(temp)
+            samples = preview.expanded_sample_times(shots)
+            self.assertEqual(len(samples), 2)
+            self.assertEqual([s["key"] for s in samples], ["expanded", "expanded"])
+            for shot, sample in zip(shots, samples):
+                self.assertEqual(sample["shot_id"], shot["id"])
+                own_expanded = [s for s in preview.strict_sample_times([shot])
+                                if s["key"] == "expanded"][0]
+                self.assertAlmostEqual(sample["t"], own_expanded["t"])
+                self.assertTrue(shot["start"] <= sample["t"] <= shot["end"])
+
     def test_runtime_hash_and_cache(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -261,7 +281,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.3.21"
+        expected = "0.3.22"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
         manifest = json.loads((ROOT / "version.json").read_text())
         self.assertEqual(manifest["version"], expected)

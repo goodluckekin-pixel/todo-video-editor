@@ -3,7 +3,9 @@
 
 Wraps the local openfilm CLI for the preview-first workflow:
   studio   run the native OpenFilm Studio in the FOREGROUND (keep attached)
-  look     draw frames / contact sheet, print the saved image paths
+  look     graded acceptance by default (overview + one full-size frame/shot);
+           --fast = contact sheet only; --strict = all full-size frames;
+           with times = draw exactly those times
   open     start/reuse the persistent Studio and print the H5 preview URL
   serve    alias of `open`
   projects list projects that contain a film.html
@@ -314,6 +316,27 @@ def strict_sample_times(shots):
     return samples
 
 
+def expanded_sample_times(shots):
+    """One full-size frame per shot: the fully-expanded stable frame.
+
+    This is the frame most likely to show element overlap, so graded look
+    spends its single full-size draw per shot here.
+    """
+    samples = []
+    for shot in shots:
+        start, end = float(shot["start"]), float(shot["end"])
+        duration = end - start
+        if duration <= 0:
+            continue
+        t = end - min(0.3, 0.08 * duration)
+        t = max(start, min(end, t))
+        samples.append({
+            "shot_id": shot["id"], "key": "expanded", "label": "完全展开",
+            "t": t, "time": f"{t:.2f}",
+        })
+    return samples
+
+
 def cmd_look_strict(project):
     d = Path(project)
     if not d.is_dir():
@@ -356,13 +379,94 @@ def cmd_look_strict(project):
     return 0
 
 
-def cmd_look(project, times="", strict=False):
+def cmd_look_graded(project, fast=False):
+    """Graded acceptance: one whole-film sheet, then one full-size frame/shot.
+
+    A single `film look` costs ~13-16s because each call restarts the process,
+    reloads the film and runs the double-draw check. Drawing many full-size
+    frames per shot is therefore slow. Graded look spends exactly one full-size
+    draw per shot on the frame most likely to reveal overlap (fully expanded),
+    after a cheap whole-film contact sheet covers rhythm and gross layout.
+    """
+    d = Path(project)
+    if not d.is_dir():
+        print("error: project folder not found:", project); return 2
+    try:
+        shots = parse_shot_intervals(d)
+    except ValueError as exc:
+        print("error:", exc); return 2
+
+    out_dir = d / "look-graded"
+    out_dir.mkdir(exist_ok=True)
+    mode = "FAST" if fast else "GRADED"
+    print(f"{mode} LOOK: {len(shots)} shots")
+
+    # Step 1: one whole-film contact sheet. Also runs the double-draw check.
+    code, out = run(["film", "look"], cwd=str(d), timeout=300)
+    print(out)
+    if code != 0:
+        print("error: overview look failed"); return 1
+    found = _look_images(out, d)
+    overview = None
+    if found:
+        source = found[0]
+        target = out_dir / ("overview" + (source.suffix or ".png"))
+        shutil.copy2(source, target)
+        overview = target
+        print("\nOVERVIEW:")
+        print(f"  whole-film sheet -> {overview}")
+    else:
+        print("error: no image path returned for overview"); return 1
+
+    if fast:
+        print("\n(fast look: contact sheet only, no full-size frames)")
+        return 0
+
+    # Step 2: one full-size fully-expanded frame per shot.
+    samples = expanded_sample_times(shots)
+    print(f"\n{mode} LOOK step 2: {len(samples)} full-size expanded frames")
+    frame_labels, images, failed = [], [], False
+    for sample in samples:
+        code, out = run(["film", "look", sample["time"]], cwd=str(d), timeout=300)
+        print(out)
+        if code != 0:
+            failed = True
+            continue
+        found = _look_images(out, d)
+        if not found:
+            print(f"error: no image path returned for {sample['shot_id']} {sample['time']}s")
+            failed = True
+            continue
+        source = found[0]
+        suffix = source.suffix or ".jpg"
+        target = out_dir / f"{sample['shot_id']}-expanded-{sample['time']}s{suffix}"
+        shutil.copy2(source, target)
+        images.append(target)
+        frame_labels.append(f"{sample['shot_id']} {sample['label']} {sample['time']}s -> {target}")
+    print("\nFRAMES:")
+    for line in frame_labels:
+        print(line)
+    print("\nIMAGES:")
+    for image in images:
+        print(str(image))
+    if failed:
+        print("\n(graded look had failures)")
+        return 1
+    return 0
+
+
+def cmd_look(project, times="", strict=False, fast=False):
     d = Path(project)
     if not d.is_dir():
         print("error: project folder not found:", project); return 2
     if strict:
         return cmd_look_strict(project)
-    args = ["film", "look"] + (times.split() if times else [])
+    if fast:
+        return cmd_look_graded(project, fast=True)
+    # Default: graded acceptance (overview + one full-size frame per shot).
+    if not times:
+        return cmd_look_graded(project)
+    args = ["film", "look"] + times.split()
     code, out = run(args, cwd=str(d), timeout=300)
     print(out)
     # images are the lines beginning with an arrow
@@ -479,8 +583,9 @@ def main():
         return cmd_studio(a[0] if a else "")
     if cmd == "look":
         strict = "--strict" in a
-        rest = [arg for arg in a if arg != "--strict"]
-        return cmd_look(rest[0] if rest else ".", rest[1] if len(rest) > 1 else "", strict)
+        fast = "--fast" in a
+        rest = [arg for arg in a if arg not in ("--strict", "--fast")]
+        return cmd_look(rest[0] if rest else ".", rest[1] if len(rest) > 1 else "", strict, fast)
     if cmd in ("open", "serve"):
         return cmd_open(a[0]) if a else (print("error: project required"), 2)[1]
     if cmd == "render":
