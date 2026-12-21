@@ -107,6 +107,32 @@ class VisualCaseTests(unittest.TestCase):
         self.assertIn("### 4.6 确认节点三：音色试听", skill)
         self.assertIn("### 4.7 正式制作与验收", skill)
 
+    def test_animation_reference_entry_points(self):
+        guide = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
+        cases = {item["id"]: item for item in load_index()["cases"]}
+        for name, functions in {
+            "rise-fall-map-essay": ("arm", "head", "offer"),
+            "nation-animated-chronicle": ("puppet", "court"),
+            "fern-3d-crime-room": ("walk",),
+        }.items():
+            with self.subTest(case=name):
+                row = next(line for line in guide.splitlines() if f"`{name}`" in line)
+                code = (SKILL / cases[name]["codePath"]).read_text(encoding="utf-8")
+                for fn in functions:
+                    self.assertIn(f"`{fn}`", row)
+                    self.assertIn(f"function {fn}(", code)
+
+    def test_character_guide_and_motion_review(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        path = "references/character-animation.md"
+        self.assertIn(path, skill)
+        self.assertTrue((SKILL / path).is_file())
+        self.assertLess(skill.index("独立构思", skill.index("### 4.4")),
+                        skill.index("visual-cases/INDEX.json"))
+        self.assertIn("动作复核", skill)
+        guide = (SKILL / "references/preview.md").read_text(encoding="utf-8")
+        self.assertIn("重点动作与表演复核", guide)
+
     def test_reference_doc_contract(self):
         doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
         for token in ("INDEX.json", "禁止全量加载", "frame(t)",

@@ -46,7 +46,7 @@ AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.3.22"
+SKILL_VERSION = "0.4.0"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -991,7 +991,15 @@ def fix_runtime_from_doctor():
     return ok
 
 
+def single_install():
+    agents = Path.home() / ".agents" / "skills" / SKILL_NAME
+    return (os.environ.get("TODO_VIDEO_EDITOR_SINGLE_INSTALL") == "1"
+            or SKILL_SOURCE_DIR == agents.resolve())
+
+
 def fix_skill_installs():
+    if single_install():
+        return
     src = Path(__file__).resolve().parents[1]
     targets = [
         Path.home() / ".workbuddy" / "skills" / "todo-video-editor",
@@ -1151,6 +1159,10 @@ def find_library_skill():
 
 
 def check_skill_installs():
+    if single_install():
+        skill = SKILL_SOURCE_DIR / "SKILL.md"
+        print(f"skill: {skill}")
+        return [] if skill.is_file() else [f"Missing {skill}"]
     workbuddy = Path.home() / ".workbuddy" / "skills" / "todo-video-editor" / "SKILL.md"
     openfilm = OPENFILM_HOME / "skills-installed" / "todo-video-editor" / "SKILL.md"
     library = find_library_skill()
@@ -1577,6 +1589,28 @@ def manifest_location(explicit=None):
     return explicit or os.environ.get(UPDATE_MANIFEST_ENV) or source_update_manifest()
 
 
+def manifest_candidates(location):
+    """Normalize one or more manifest locations into an ordered list.
+
+    Backwards compatible: a single URL/path string still works. A list lets
+    the updater try a domestic mirror first and fall back to GitHub, which
+    keeps checks working when one host is unreachable in mainland China.
+    """
+    if location is None:
+        return []
+    if isinstance(location, (list, tuple)):
+        items = [str(item).strip() for item in location if str(item).strip()]
+    else:
+        items = [str(location).strip()] if str(location).strip() else []
+    seen = set()
+    ordered = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            ordered.append(item)
+    return ordered
+
+
 def is_url(location):
     return bool(re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", str(location)))
 
@@ -1629,28 +1663,58 @@ def extract_archive(archive, target):
     raise RuntimeError(f"unsupported update package: {archive}")
 
 
+def update_package_candidates(manifest):
+    """Ordered, de-duplicated package refs from a manifest.
+
+    Accepts a single ``package``/``archive``/``url`` string (legacy) or a list
+    under ``packages`` (preferred). Multiple refs let the updater try a fast
+    domestic mirror before falling back to GitHub.
+    """
+    refs = []
+    for key in ("packages", "package", "archive", "url"):
+        value = manifest.get(key)
+        if isinstance(value, (list, tuple)):
+            refs.extend(str(item).strip() for item in value if str(item).strip())
+        elif isinstance(value, str) and value.strip():
+            refs.append(value.strip())
+    seen = set()
+    ordered = []
+    for ref in refs:
+        if ref not in seen:
+            seen.add(ref)
+            ordered.append(ref)
+    return ordered
+
+
 def fetch_update_package(manifest, manifest_source, stage):
-    ref = manifest.get("package") or manifest.get("archive") or manifest.get("url")
-    if not ref:
+    refs = update_package_candidates(manifest)
+    if not refs:
         raise RuntimeError("update manifest has no package/archive/url field")
-    resolved = resolve_update_ref(ref, manifest_source)
     stage.mkdir(parents=True, exist_ok=True)
+    errors = []
 
-    if str(resolved).startswith("http://") or str(resolved).startswith("https://"):
-        suffix = ".tar.gz" if ".tar.gz" in str(resolved).lower() or ".tgz" in str(resolved).lower() else ".zip"
-        dest = RUNTIME_CACHE / "updates" / f"{SKILL_NAME}-{manifest['version']}{suffix}"
-        download_file(resolved, dest)
-        extract_archive(dest, stage)
-        return stage
+    for ref in refs:
+        resolved = resolve_update_ref(ref, manifest_source)
+        try:
+            if str(resolved).startswith("http://") or str(resolved).startswith("https://"):
+                suffix = ".tar.gz" if ".tar.gz" in str(resolved).lower() or ".tgz" in str(resolved).lower() else ".zip"
+                dest = RUNTIME_CACHE / "updates" / f"{SKILL_NAME}-{manifest['version']}{suffix}"
+                download_file(resolved, dest)
+                extract_archive(dest, stage)
+                return stage
 
-    local = location_to_path(resolved)
-    if local.is_dir():
-        shutil.copytree(local, stage / "package", dirs_exist_ok=True)
-        return stage / "package"
-    if local.is_file():
-        extract_archive(local, stage)
-        return stage
-    raise RuntimeError(f"update package not found: {resolved}")
+            local = location_to_path(resolved)
+            if local.is_dir():
+                shutil.copytree(local, stage / "package", dirs_exist_ok=True)
+                return stage / "package"
+            if local.is_file():
+                extract_archive(local, stage)
+                return stage
+            errors.append(f"{resolved}: not found")
+        except Exception as exc:
+            errors.append(f"{resolved}: {exc}")
+            continue
+    raise RuntimeError("all update packages failed; " + " | ".join(errors))
 
 
 def find_skill_root(stage):
@@ -1719,17 +1783,25 @@ def install_skill_from(source_root, targets):
 
 def load_update_manifest(explicit=None, timeout=30):
     location = manifest_location(explicit)
-    if not location:
+    candidates = manifest_candidates(location)
+    if not candidates:
         raise RuntimeError(
             "update source is not configured. Set TODO_VIDEO_EDITOR_UPDATE_MANIFEST "
             "or add update.manifest to .source.json."
         )
-    data = json.loads(read_text_location(location, timeout=timeout))
-    if not isinstance(data, dict) or not data.get("version"):
-        raise RuntimeError(f"invalid update manifest: {location}")
-    if data.get("name") and data.get("name") != SKILL_NAME:
-        raise RuntimeError(f"update manifest is for {data.get('name')}, expected {SKILL_NAME}")
-    return location, data
+    errors = []
+    for candidate in candidates:
+        try:
+            data = json.loads(read_text_location(candidate, timeout=timeout))
+            if not isinstance(data, dict) or not data.get("version"):
+                raise RuntimeError("missing version")
+            if data.get("name") and data.get("name") != SKILL_NAME:
+                raise RuntimeError(f"manifest is for {data.get('name')}, expected {SKILL_NAME}")
+            return candidate, data
+        except Exception as exc:
+            errors.append(f"{candidate}: {exc}")
+            continue
+    raise RuntimeError("all update sources failed; " + " | ".join(errors))
 
 
 def auto_update_check(explicit=None, *, announce_only=False):

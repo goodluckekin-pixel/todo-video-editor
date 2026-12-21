@@ -281,12 +281,16 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.3.22"
+        expected = "0.4.0"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
         manifest = json.loads((ROOT / "version.json").read_text())
         self.assertEqual(manifest["version"], expected)
         self.assertEqual(manifest["package"],
                          f"https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v{expected}.zip")
+        # Multi-source update: domestic mirror first, GitHub as fallback.
+        self.assertIn("packages", manifest)
+        self.assertTrue(any("npmmirror.com" in ref for ref in manifest["packages"]))
+        self.assertTrue(any("github.com" in ref for ref in manifest["packages"]))
         self.assertIn(f"Current version: **{expected}**", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((SKILL / "openfilm.json").read_text())["version"], expected)
         self.assertEqual(service.SKILL_VERSION, expected)
@@ -295,6 +299,74 @@ class ReleaseTests(unittest.TestCase):
         for name in ("onboarding", "preview", "runtime", "media", "performance"):
             self.assertIn(f"references/{name}.md", skill)
             self.assertTrue((SKILL / f"references/{name}.md").is_file())
+
+    def test_manifest_candidates_normalization(self):
+        self.assertEqual(service.manifest_candidates("https://a/version.json"),
+                         ["https://a/version.json"])
+        self.assertEqual(service.manifest_candidates(None), [])
+        self.assertEqual(
+            service.manifest_candidates(["https://a/v.json", "  ", "https://b/v.json", "https://a/v.json"]),
+            ["https://a/v.json", "https://b/v.json"],
+        )
+
+    def test_load_update_manifest_falls_back_to_second_source(self):
+        calls = []
+        payload = json.dumps({"name": "todo-video-editor", "version": "9.9.9",
+                              "package": "https://x/pkg.zip"})
+
+        def fake_read(location, timeout=30):
+            calls.append(location)
+            if "github" in location:
+                raise OSError("network unreachable")
+            return payload
+
+        with patch.object(service, "read_text_location", side_effect=fake_read):
+            location, data = service.load_update_manifest(
+                ["https://raw.githubusercontent.com/x/version.json", "https://mirror/version.json"],
+            )
+        self.assertEqual(location, "https://mirror/version.json")
+        self.assertEqual(data["version"], "9.9.9")
+        self.assertEqual(len(calls), 2)
+
+    def test_load_update_manifest_all_sources_failed(self):
+        def fake_read(location, timeout=30):
+            raise OSError("down")
+
+        with patch.object(service, "read_text_location", side_effect=fake_read):
+            with self.assertRaises(RuntimeError) as ctx:
+                service.load_update_manifest(["https://a/v.json", "https://b/v.json"])
+        self.assertIn("all update sources failed", str(ctx.exception))
+
+    def test_update_package_candidates_and_fallback(self):
+        manifest = {"version": "9.9.9",
+                    "package": "https://github.com/x/pkg.zip",
+                    "packages": ["https://npmmirror/x.tgz", "https://github.com/x/pkg.zip"]}
+        self.assertEqual(service.update_package_candidates(manifest),
+                         ["https://npmmirror/x.tgz", "https://github.com/x/pkg.zip"])
+        # Legacy single string still works.
+        self.assertEqual(service.update_package_candidates({"package": "https://a/pkg.zip"}),
+                         ["https://a/pkg.zip"])
+
+        with tempfile.TemporaryDirectory() as temp:
+            stage = Path(temp) / "stage"
+            good = Path(temp) / "good.zip"
+            with zipfile.ZipFile(good, "w") as zf:
+                zf.writestr("todo-video-editor-9.9.9/SKILL.md", "version: 9.9.9\n")
+
+            attempts = []
+
+            def fake_download(url, dest):
+                attempts.append(url)
+                if "npmmirror" in url:
+                    raise OSError("mirror down")
+                shutil.copy2(good, dest)
+
+            with patch.object(service, "download_file", side_effect=fake_download):
+                result = service.fetch_update_package(manifest, "https://manifest/v.json", stage)
+            self.assertEqual(result, stage)
+            self.assertEqual(attempts,
+                             ["https://npmmirror/x.tgz", "https://github.com/x/pkg.zip"])
+            self.assertTrue((stage / "todo-video-editor-9.9.9" / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":

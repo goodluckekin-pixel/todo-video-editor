@@ -1,5 +1,11 @@
 # 环境、登录、更新
 
+## 本机 Python 与安装路径
+
+示例用 Python 3.10+。找不到 python 命令时运行 `node scripts/python.mjs service doctor` 或 `node scripts/python.mjs preview projects --json`。入口尝试系统 Python、Windows py 启动器和 uv 已安装的解释器，不下载 Python。也可用 `TODO_VIDEO_EDITOR_PYTHON` 指向解释器绝对路径。
+
+在源码根目录用 `node bin/cli.mjs check --target all` 核对安装位置与版本。npm CLI 的 install、update、check 可指定 `--target agents` 单独操作用户目录下的 .agents/skills。省略该参数沿用原默认目标。此选项不改变 service.py 自更新机制。
+
 ## 前提与固定配置
 
 本机需要 `openfilm` CLI（Node 22.18+ 和 ffmpeg）。脚本默认调用用户目录下的 `bin/openfilm.cmd`（Windows）或 `bin/openfilm`（macOS/Linux）；换机器时先运行 `python scripts/service.py doctor --fix`，它会自动下载缺失的 Node、openfilm CLI、ffmpeg/ffprobe 和绘图浏览器，并写入本机启动脚本。也可用环境变量 `OPENFILM_BIN` 手动指向 openfilm 启动脚本。运行时镜像与本地规范读取见 [performance.md](performance.md)。项目库目录默认 `~/Videos/OpenFilm/Projects`，可用 `OPENFILM_PROJECTS` 覆盖。

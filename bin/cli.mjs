@@ -5,6 +5,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { findPython } from '../skills/todo-video-editor/scripts/python.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const SKILL_SRC = path.join(ROOT, 'skills', 'todo-video-editor');
@@ -16,7 +18,12 @@ function parseArgs(argv) {
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--no-fix') options.fix = false;
-    else if (a === '--project') {
+    else if (a === '--target') {
+      options.target = argv[++i];
+      if (!['agents', 'workbuddy', 'openfilm', 'all'].includes(options.target)) {
+        throw new Error('--target needs agents, workbuddy, openfilm or all');
+      }
+    } else if (a === '--project') {
       if (i + 1 >= argv.length) throw new Error('--project needs a folder');
       options.project = argv[++i];
     } else if (a === '--help' || a === '-h') options.help = true;
@@ -25,13 +32,18 @@ function parseArgs(argv) {
   return { command, options };
 }
 
-function installTargets() {
+function installTargets(target) {
   const home = os.homedir();
   const openfilmHome = process.env.OPENFILM_HOME || path.join(home, '.openfilm');
   const targets = [
     path.join(home, '.workbuddy', 'skills', 'todo-video-editor'),
     path.join(openfilmHome, 'skills-installed', 'todo-video-editor'),
   ];
+  const agents = path.join(home, '.agents', 'skills', 'todo-video-editor');
+  if (target === 'agents') return [agents];
+  if (target === 'workbuddy') return [targets[0]];
+  if (target === 'openfilm') return [targets[1]];
+  if (target === 'all') targets.push(agents);
   const libraryDir = process.env.OPENFILM_LIBRARY_SKILLS_DIR
     || path.join(process.cwd(), 'packages', 'openfilm', 'library', 'skills', 'todo-video-editor');
   if (fs.existsSync(libraryDir)) targets.push(libraryDir);
@@ -67,13 +79,14 @@ function copySkill(targets) {
 function runDoctor(targets, project) {
   const workbuddy = targets.find((p) => p.includes(`${path.sep}.workbuddy${path.sep}skills${path.sep}`));
   const script = path.join(workbuddy || targets[0], 'scripts', 'service.py');
-  const python = process.platform === 'win32' ? 'python' : 'python3';
-  const args = [script, 'doctor', '--fix', '--no-login'];
+  const python = findPython();
+  const args = ['-X', 'utf8', script, 'doctor', '--fix', '--no-login'];
   if (project && project !== '.') args.push('--project', project);
   console.log(`$ ${python} ${args.join(' ')}`);
   const result = spawnSync(python, args, {
     stdio: 'inherit',
-    env: { ...process.env, TODO_VIDEO_EDITOR_AUTO_UPDATE: '0' },
+    env: { ...process.env, TODO_VIDEO_EDITOR_AUTO_UPDATE: '0',
+      TODO_VIDEO_EDITOR_SINGLE_INSTALL: targets.length === 1 ? '1' : '0' },
   });
   return result.status == null ? 1 : result.status;
 }
@@ -87,6 +100,7 @@ function printHelp() {
   console.log('  npx -y @chutuhao/todo-video-editor@latest check');
   console.log('');
   console.log('install/update copy the bundled skill into WorkBuddy and OpenFilm skill folders.');
+  console.log('Use --target agents|workbuddy|openfilm|all with install, update or check.');
   console.log('By default they then run doctor --fix --no-login.');
 }
 
@@ -97,11 +111,17 @@ function main() {
     return 0;
   }
 
-  const targets = installTargets();
+  const targets = installTargets(options.target);
   if (command === 'check') {
     console.log(`package: ${PKG.name} ${PKG.version}`);
     console.log(`skill source: ${SKILL_SRC}`);
-    for (const target of targets) console.log(`target: ${target}`);
+    for (const target of targets) {
+      const file = path.join(target, 'SKILL.md');
+      const version = fs.existsSync(file)
+        ? fs.readFileSync(file, 'utf8').match(/^version:\s*["']?([\d.]+)/m)?.[1] || 'unknown'
+        : 'not installed';
+      console.log('target: ' + target + ' (' + version + ')');
+    }
     return 0;
   }
 

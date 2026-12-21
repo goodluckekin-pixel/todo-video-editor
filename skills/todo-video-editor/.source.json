@@ -3,6 +3,9 @@
   "origin": "local CLI wrapper + preset platform service",
   "created": "2026-12-16",
   "update": {
-    "manifest": "https://raw.githubusercontent.com/goodluckekin-pixel/todo-video-editor/main/version.json"
+    "manifest": [
+      "https://raw.githubusercontent.com/goodluckekin-pixel/todo-video-editor/main/version.json",
+      "https://unpkg.com/@chutuhao/todo-video-editor@latest/version.json"
+    ]
   }
 }

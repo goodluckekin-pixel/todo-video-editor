@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.3.22**
+Current version: **0.4.0**
 
 ## What is included
 
@@ -42,6 +42,15 @@ Inspect install targets:
 npx -y @chutuhao/todo-video-editor@latest check
 ```
 
+## Optional installation targets
+
+Use `node bin/cli.mjs check --target all` in the source tree to inspect paths and installed versions.
+Use `node bin/cli.mjs install --target agents --no-fix` to install only to `~/.agents/skills/todo-video-editor`.
+The same flag works with update. Available targets are agents, workbuddy, openfilm and all.
+Omitting the flag preserves the existing WorkBuddy/OpenFilm defaults and optional library copy.
+The installer looks for Python 3.10+ on PATH, via the Windows launcher or local uv.
+Set `TODO_VIDEO_EDITOR_PYTHON` to an executable path to override discovery.
+
 ## Agent Skills install
 
 After the GitHub repo is public:
@@ -63,7 +72,7 @@ npx skills add goodluckekin-pixel/todo-video-editor \
 - 推荐几个合适的配音音色让我试听。
 - 打开当前项目预览；将当前视频导出为 MP4。
 
-新建视频只收集主题、比例、目标受众三项。齐全后汇总并直接创建，不增加项目摘要确认；分镜与音色试听在正式制作前分别确认。遇到 safe-delete 不尝试绕过或反复删除，使用允许的非破坏性编辑。
+新建视频只收集主题、比例、目标受众三项。齐全后汇总并直接创建，不增加项目摘要确认；分镜、视觉风格按流程确认，用户需要时才安排音色试听。遇到 safe-delete 不尝试绕过或反复删除，使用允许的非破坏性编辑。
 
 项目/规范命令（在已安装的 Skill 根目录执行）：
 
