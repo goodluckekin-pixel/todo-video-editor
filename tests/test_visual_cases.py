@@ -133,6 +133,24 @@ class VisualCaseTests(unittest.TestCase):
         guide = (SKILL / "references/preview.md").read_text(encoding="utf-8")
         self.assertIn("重点动作与表演复核", guide)
 
+    def test_art_direction_and_delivery_contract(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        decisions = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
+        options = skill.split("### 4.5 ")[1].split("### 4.6 ")[0]
+        delivery = skill.split("### 4.7 ")[1].split("## 5.")[0]
+        self.assertIn("references/art-direction.md", decisions)
+        self.assertIn("可跳过检索", decisions)
+        self.assertIn("内部筛选", options)
+        self.assertIn("2～3 个", options)
+        self.assertIn("跳过条件", options)
+        self.assertIn("落实风格", delivery)
+        guide = (SKILL / "references/art-direction.md").read_text(encoding="utf-8")
+        self.assertIn("visual-cases.md", guide)
+        cases = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
+        self.assertIn("### 审美启发", cases)
+        self.assertIn("### 技术学习", cases)
+        self.assertNotIn("即使已有基础实现也要查", skill)
+
     def test_reference_doc_contract(self):
         doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
         for token in ("INDEX.json", "禁止全量加载", "frame(t)",

@@ -281,7 +281,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue((target / "scripts/update_check.py").is_file())
 
     def test_version_and_references(self):
-        expected = "0.4.0"
+        expected = "0.4.1"
         self.assertEqual(json.loads((ROOT / "package.json").read_text())["version"], expected)
         manifest = json.loads((ROOT / "version.json").read_text())
         self.assertEqual(manifest["version"], expected)
@@ -359,9 +359,11 @@ class ReleaseTests(unittest.TestCase):
                 attempts.append(url)
                 if "npmmirror" in url:
                     raise OSError("mirror down")
+                dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(good, dest)
 
-            with patch.object(service, "download_file", side_effect=fake_download):
+            with patch.object(service, "RUNTIME_CACHE", Path(temp) / "cache"), \
+                    patch.object(service, "download_file", side_effect=fake_download):
                 result = service.fetch_update_package(manifest, "https://manifest/v.json", stage)
             self.assertEqual(result, stage)
             self.assertEqual(attempts,
