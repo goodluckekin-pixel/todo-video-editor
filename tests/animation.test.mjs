@@ -60,3 +60,28 @@ test('camera keys and parallax',()=>{
   assert.throws(()=>cameraAt(1,[]));
 });
 
+
+import {reach} from '../skills/todo-video-editor/animation-library/pose.mjs';
+test('offer: anticipation, curved wrist, stable hold and seekable joints',()=>{
+  const opts={shoulder:{x:100,y:100},from:{x:130,y:180},to:{x:228,y:128},
+    upper:64,lower:60,lean:{x:18,y:4},start:.4,lead:.15,duration:1,arc:-12};
+  const sample=t=>reach(t,opts);
+  const end=sample(2);
+  assert.deepEqual(sample(0).wrist,opts.from);
+  assert.ok(sample(.35).shoulder.x>100);
+  near(dist(sample(.35).wrist,opts.from),0);
+  near(sample(.9).wrist.y,142);
+  near(dist(end.wrist,opts.to),0);
+  for(let i=0;i<=120;i++){
+    const p=sample(i/60);
+    assert.ok(p.reachable);
+    near(dist(p.shoulder,p.elbow),64);
+    near(dist(p.elbow,p.wrist),60);
+    near(dist(p.wrist,p.target),0);
+  }
+  assert.deepEqual(sample(1.6),end);
+  const far=reach(2,{...opts,to:{x:500,y:130}});
+  assert.equal(far.reachable,false);
+  near(dist(far.shoulder,far.wrist),124);
+  assert.throws(()=>reach(1,{...opts,duration:0}),RangeError);
+});

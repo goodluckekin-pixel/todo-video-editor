@@ -2,6 +2,18 @@
 
 适合代码镜头。模块只返回姿态、运动参数或局部绘制能力。轮廓、表演、材质、角色结构和摄影由创作者决定。用户有更适合的原创方法时优先采用。库不要求安装第三方依赖。
 
+## 按镜头难点选择
+
+| 看到的问题 | 可用机制 | 在画面中核实 |
+|---|---|---|
+| 人在滑，腿在原地摆 | pose 的 runCycle / walkCycle | 用角色真实路程驱动，落脚期间脚底相对地面不滑 |
+| 递物像贴纸飘入 | pose 的 reach / twoBone | 肩带动袖口，手腕与握点一致，交接时物体不跳 |
+| 表情像开关 | pose 的 expression | 视线、眉眼、嘴角分别响应事件，留出反应时间 |
+| 衣摆与身体一起僵停 | motion 的 trail / follow | 根部固定，末端延迟收势 |
+| 镜头追赶、碰撞失真 | scene 的 cameraAt / collide | 世界坐标先相遇，再统一投影，接触帧前后方向正确 |
+
+若案例中有更合适的做法，按[案例指南](visual-cases.md)查对应动作源码。辨认控制量、时间关系和成立条件，迁移到本片比例与时长。静态封面只能帮助判断造型。
+
 ## 接入
 
 从 Skill 的 animation-library/ 仅复制所需 .mjs 到项目 assets/motion/，同名冲突时保留原文件并选择新目录。scene.mjs 依赖同目录的 motion.mjs。镜头使用相对路径导入，禁止运行时引用 Skill 绝对路径。保持 OpenFilm 原生的一镜一页和 frame(t)，不要另起循环。以下示意中 drawCharacter 由该片自行实现。
@@ -25,3 +37,30 @@ drawCharacter(p,face,ribbon);
 - **paperGrain(ctx,size,seed)** 在小型离屏 Canvas 写入固定颗粒，初始化一次后作为纹理平铺。按作品选择混合模式与强度，不覆盖需清晰阅读的细节。
 - 输入只由 t 与固定参数决定。不要读取上一帧的姿态。实际画面按 [关键镜头验证](visual-review.md) 检查。
 
+
+## 递物示例
+
+仅需 pose.mjs。下面的函数可直接在镜头模块中调用，t 为镜头秒数。示例线段用于校对，正式画面用角色自己的袖口、手型和道具替换。
+
+```js
+import {reach} from './assets/motion/pose.mjs';
+function offer(ctx,t){
+  const p=reach(t,{shoulder:{x:100,y:100},from:{x:130,y:180},to:{x:228,y:128},
+    upper:64,lower:60,lean:{x:18,y:4},start:.4,lead:.15,duration:1,arc:-12});
+  ctx.save();
+  ctx.lineWidth=12;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(p.shoulder.x,p.shoulder.y);
+  ctx.lineTo(p.elbow.x,p.elbow.y);
+  ctx.lineTo(p.wrist.x,p.wrist.y);
+  ctx.stroke();
+  ctx.translate(p.wrist.x,p.wrist.y);
+  ctx.rotate(-.25*p.progress);
+  ctx.fillRect(0,-5,26,10);
+  ctx.restore();
+  return p;
+}
+```
+
+from、to 为腕点，upper、lower 为臂长。lead 令肩提前启动，lean 是肩位移，用同一位移带动胸廓。arc 负值向上，side 取 ±1 控制肘弯方向。道具按手掌局部握点绘制。逐帧留意 reachable，超出范围时腕点会被限制，调整站位或前倾量，别把道具画在够不到的 target。此函数只计算伸手，不会自动松手或接物。

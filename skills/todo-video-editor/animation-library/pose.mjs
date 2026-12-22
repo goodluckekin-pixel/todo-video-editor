@@ -59,3 +59,19 @@ export function expression(t,{blinks=[],look=0,smile=0,brow=0}={}) {
   return {eyeOpen:1-closed,look:clamp(look,-1,1),smile:clamp(smile,-1,1),brow:clamp(brow,-1,1)};
 }
 
+
+// Reach with a moving shoulder and an independent wrist path. All points are
+// in one coordinate space. Arc is a signed vertical offset at mid-reach.
+export function reach(t,{shoulder,from,to,upper,lower,side=1,start=0,
+                         duration=1,lean={x:0,y:0},lead=0,arc=0}) {
+  if (!positive(duration) || ![t,start,lead,arc,side,lean.x,lean.y].every(Number.isFinite))
+    throw RangeError('invalid reach timing or offsets');
+  const progress=smooth(clamp((t-start)/duration,0,1));
+  const shift=smooth(clamp((t-start+lead)/duration,0,1));
+  const root=point(shoulder.x+lean.x*shift,shoulder.y+lean.y*shift);
+  const target=point(from.x+(to.x-from.x)*progress,
+    from.y+(to.y-from.y)*progress+4*arc*progress*(1-progress));
+  const arm=twoBone(root,target,upper,lower,side);
+  return {shoulder:root,elbow:arm.joint,wrist:arm.end,target,
+          reachable:arm.reachable,progress};
+}
