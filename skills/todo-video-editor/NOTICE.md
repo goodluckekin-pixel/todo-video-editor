@@ -77,3 +77,7 @@ SOFTWARE.
 ## 本 skill 自身的授权
 
 本 skill 自身的脚本与文档采用 MIT License（见发布包根目录 `LICENSE` 文件）。
+
+## 内置案例预览
+
+visual-cases/previews 的代表图来自 doorlessai/explainer-video 4.0.0 的 docs/cards，分镜及动作图由对应的原始 demo 通过本地运行时离线采样生成。原作者 Crazy Mei，MIT 授权见 [完整许可](visual-cases/LICENSE-explainer-video.txt)。未随包复制原仓库运行时。已标记第三方素材的案例只保留出处和说明，不分发其预览图片。

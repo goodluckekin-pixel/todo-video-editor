@@ -34,7 +34,7 @@ export function findPython() {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
     const [script, ...args] = process.argv.slice(2);
-    if (!['service', 'preview'].includes(script)) throw new Error('Usage: node python.mjs service|preview ...');
+    if (!['service', 'preview', 'search_cases'].includes(script)) throw new Error('Usage: node python.mjs service|preview|search_cases ...');
     const file = fileURLToPath(new URL('./' + script + '.py', import.meta.url));
     const result = spawnSync(findPython(), ['-X', 'utf8', file, ...args], { stdio: 'inherit' });
     if (result.error) throw result.error;

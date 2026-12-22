@@ -15,11 +15,27 @@
 
 案例库位于 Skill 根目录 `visual-cases/`：
 
-- `INDEX.json`：统一轻量索引（132 条，一次只读它）。
+- `INDEX.json`：统一轻量索引（132 条，可直接按 id 查询）。
 - `cases/<slug>/STYLE.md`：该案例的视觉设计说明与逐秒分镜。
 - `cases/<slug>/style.json`：案例原始结构化元数据。
 - `cases/<slug>/demo/index.html`：案例的实际可运行源码（保留真实实现，不压缩为提示词）。
 - `build_index.py`：索引再生成脚本；新增案例后重跑即可刷新 `INDEX.json`。
+
+## 快速定位与看图
+
+从 Skill 根目录运行，使用本地索引，默认最多返回 3 条。也可用 Python 3.10+ 直接运行 scripts/search_cases.py。
+
+```text
+node scripts/python.mjs search_cases 绘本 剪纸 --facet art
+node scripts/python.mjs search_cases 跑步 肩膀 --facet tech
+node scripts/python.mjs search_cases 空间缩放 距离 --facet expression
+node scripts/python.mjs search_cases rise-fall-map-essay --limit 1
+```
+
+- `facets.json` 将美术、技术与表达三个维度合并索引。关键词用空格分开。clues 给出命中词与技术代码行号。自动命中只是线索，必须核实语境和源码，不能把行走误称为完整跑步。未命中时换同义词或查 INDEX.json 的描述，禁止遍读案例源码。
+- 用看图工具实际查看匹配的 cover（原作者代表图的缩略版）和 sheet（对应案例运行时生成的采样图）。上排从左到右是四个全片时刻，下排是短时间连续四帧，seconds 列出对应秒数。可能跨切点、恰遇静止或不是所需动作。只对照图中真实可见的特征；需要确认连续运动时读相应源码并验证自己的片段。图中构图按横版采样，竖版重新设计。不得打开案例 HTML。
+- 选择最有用的具体优点，例如轮廓对比、袖口与肘的连接或触地点。参考图仅供学习，不作为成片素材，不照搬造型与构图。标记第三方素材的案例不随包分发预览。没有图片、无法识图或图不适用时，使用说明和代码并说明验证边界。已有更适合的创意可跳过。
+- 需要实现运动时参见 [动画计算模块](animation-library.md)；用 [关键镜头验证](visual-review.md) 检验本片效果。
 
 ## 按用途决定是否检索
 
@@ -35,7 +51,7 @@
 
 ## 技术检索与迁移（禁止全量加载）
 
-1. 先查 `visual-cases/INDEX.json`。把动作拆成可检索的问题，如“手要够到物体且袖口不断开”。从 animation、techniques、camera、description 寻找机制相近的条目，题材和画风可以完全不同。人物可按下表的 id 定位。
+1. 使用上面的检索工具或查 `visual-cases/INDEX.json`。把动作拆成可检索的问题，如“手要够到物体且袖口不断开”。从 animation、techniques、camera、description 寻找机制相近的条目，题材和画风可以完全不同。人物可按下表的 id 定位。
 2. 选择最相关的 1～3 个案例，只看候选的 detailPath 和 codePath。对适用案例，沿 `demo/index.html` 的函数调用追到动作参数、支点、时序和绘制顺序。核实源码实际做了什么，不凭标签猜测。没有合适案例或库不可用时，按动作原理自主实现并复核。
 3. 提取能看见的效果、产生效果的机制和本镜头的检查方法。例如“手在接触时不漂移 → 肩肘分段、手腕对齐目标 → 比较触碰前、接触与收手三帧”。复用或改编适合的算法，按本片体型、比例、环境和节拍重定参数。其他媒介可用不同方法实现同等效果。遵守下方许可要求。
 4. 先在最难的代表性动作上验证，再推广。若完成度不足，回查差距在造型、关节、时序还是表现手段。保留符合本片意图的简化。只读过参考源码时可比较实现机制，不宣称已做播放对比。

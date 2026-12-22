@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.4.1**
+Current version: **0.4.3**
 
 ## What is included
 
@@ -195,3 +195,19 @@ Example for `v0.3.15`:
 - Runtime repair is handled by `doctor --fix`.
 - Default preview is the native OpenFilm Studio page (`preview.py studio`, start it as a long-running background task so Studio stays alive). Media generation calls the Todo Studio Gateway directly (`service.py get`) with no provider plugin registered in OpenFilm. MP4 rendering requires explicit `--confirmed`.
 - **Attribution:** this skill follows OpenFilm's native film conventions and calls the local `openfilm` CLI. It references the OpenFilm project (MIT License). See `skills/todo-video-editor/NOTICE.md` for the full attribution, OpenFilm's copyright/license notice and trademark note; the skill itself is MIT (root `LICENSE`). This is not an official OpenFilm product and does not modify OpenFilm's source.
+
+## Visual references and optional motion helpers
+
+From the skill directory use `node scripts/python.mjs search_cases 跑步 --facet tech`.
+The offline index also supports art, expression, exact case ids and --limit 1..3.
+Run `python scripts/search_cases.py --build` after rebuilding visual-cases/INDEX.json.
+Motion modules are standalone ES modules. See references/animation-library.md.
+Run `node --test tests/animation.test.mjs` from the repo root.
+
+Maintainers can regenerate preview assets with `node tools/render-previews.cjs <explainer-video-4.0.0-root> [case-id ...]`.
+Use a matching full source tree with docs/cards, docs/vendor and core/runtime.
+Requires playwright-core, sharp and CHROME_BIN pointing to a local Chromium executable.
+No npm dependencies are added to the installed skill. With no ids the tool resumes missing previews.
+Pass explicit ids to regenerate changed cases or retry failures. Check the per-case JSON
+status and review frames before release. The independent pose sheet check uses
+`node tools/check-gait.cjs <output.png>` with sharp.

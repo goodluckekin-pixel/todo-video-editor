@@ -1,0 +1,131 @@
+"""Offline, evidence-based retrieval of local animation references."""
+import argparse
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VISUAL = ROOT / "visual-cases"
+FACETS = VISUAL / "facets.json"
+# Keywords give candidates, not assertions about production quality.
+RULES = {
+    "art": {
+        "绘本 插画 手绘": r"illustrat|绘本|插画|手绘|涂鸦|doodle|sketch",
+        "剪纸 拼贴 纸张": r"paper|cutout|collage|拼贴|纸[张面艺]|剪纸",
+        "扁平 矢量": r"flat\b|vector|扁平|矢量",
+        "微缩 模型": r"diorama|maquette|微缩|miniature",
+        "光影 材质": r"shader|物理材质|3D 光影|lighting|physical world|PBR",
+        "玻璃 透明": r"玻璃|glass|refraction",
+        "排版 动态文字": r"排版|typograph|kinetic type|字效",
+        "古代 历史 地图": r"古代|历史|地图|chronicle|mapboard|parchment",
+        "极简 留白": r"极简|minimal|negative space",
+        "角色 人物": r"角色|人物|火柴人|stickman|character|puppet",
+    },
+    "expression": {
+        "比较 对比 反差": r"比较|对照|对比|双线|before.after|split.screen|\bvs\b",
+        "距离 尺度 空间缩放": r"尺度|距离|缩放|scale journey|scale comparison|zoom",
+        "时间流逝 演变": r"年份|延时|年表|编年史|timeline|timelapse|演变",
+        "数量变化 增长 排名": r"数量|增长|排名|复利|排行|growth|ranking|chart race",
+        "因果 连锁 传递": r"连锁|传递|多米诺|chain reaction|domino|传播",
+        "拆解 局部 整体": r"拆解|剖面|拆分|爆炸图|cutaway|exploded",
+        "算法 数学 几何": r"算法|几何|数学|manim|algorithm",
+        "循环 递归": r"循环|递归|recursive|feedback loop",
+        "追逐 轨迹 路线": r"追逐|轨迹|路线|追踪|trajectory|route",
+    },
+    "tech": {
+        "眨眼 眼神 表情": r"\b(blink|glance|gaze|eyelid|pupil)\w*\b",
+        "肩膀 手臂 伸手 肘 关节": r"\b(shoulder|elbow|wrist|armIK|twoBone|forearm)\w*\b",
+        "步态 行走 跑步 奔跑 支撑脚": r"\b(footfall|footstep|gait|walkCycle|runCycle|footIK|walk|runPose|runningPose)\s*\(",
+        "膝盖 腿部": r"\b(knee|ankle|thigh)\w*\b",
+        "惯性 弹性 回弹": r"\b(spring|bounce|damp|overshoot)\w*\s*\(",
+        "碰撞 重力": r"\b(collision|gravity|restitution|collide)\w*\b",
+        "披风 布料 次级运动": r"\b(cape|cloth|fabric|drape|scarf)\w*\b",
+        "镜头 运镜 视差": r"\b(parallax|cameraPath|cameraMove|lookAt|flyThrough)\w*\b",
+        "粒子 烟雾": r"\b(particle|smoke|dust)\w*\b",
+        "着色器 Shader": r"ShaderMaterial|fragmentShader|gl_FragColor",
+    },
+}
+
+
+def build():
+    result = []
+    for item in json.loads((VISUAL / "INDEX.json").read_text(encoding="utf-8"))["cases"]:
+        text = " ".join(str(item.get(k, "")) for k in
+                        ("id", "name", "description", "visualStyle", "techniques", "camera", "animation"))
+        code = (ROOT / item["codePath"]).read_text(encoding="utf-8")
+        row = {"id": item["id"], "name": item["name"], "description": item["description"]}
+        # Retain line numbers but don't match English words in comment lines.
+        code = re.sub(r"(?m)^\s*//[^\n]*", lambda m: "\n"*m.group().count("\n"), code)
+        for kind, rules in RULES.items():
+            hits = {}
+            for tag, pattern in rules.items():
+                evidence = re.search(pattern, code if kind == "tech" else text, re.I)
+                if not evidence:
+                    continue
+                cue = evidence.group().strip()
+                if kind == "tech":
+                    cue += " L" + str(code.count("\n", 0, evidence.start()) + 1)
+                hits[tag] = cue
+            row[kind] = hits
+        result.append(row)
+    FACETS.write_text(json.dumps(result, ensure_ascii=False, indent=1)+"\n", encoding="utf-8")
+
+
+def search(query, facet="all", limit=3):
+    terms = {t.lower() for t in re.split(r"[\s，,、]+", query.strip()) if t}
+    found = []
+    for row in json.loads(FACETS.read_text(encoding="utf-8")):
+        name = row["id"]
+        cues = {k: v for kind in RULES if facet in ("all", kind) for k, v in row[kind].items()}
+        score = 0
+        matches = {}
+        for t in terms:
+            matching = {k: v for k, v in cues.items() if t in (k+" "+v).lower()}
+            matches.update(matching)
+            if t == name:
+                score += 100
+            elif matching:
+                score += 5
+            elif facet == "all" and t in (name+" "+row["description"]+row["name"]).lower():
+                score += 2
+        # Source-audited entry points take priority over keyword clues.
+        for cid, keywords, cue in (
+            ("fern-3d-crime-room", "步态 行走 跑步 奔跑 支撑脚 膝盖", "walk: 行走支撑与摆动腿，非完整跑步"),
+            ("rise-fall-map-essay", "肩膀 肘 手臂 伸手 关节 点头", "arm / offer: 肩肘分段与点头"),
+            ("nation-animated-chronicle", "眨眼 眼神 表情 反应", "puppet: 眼神与身体反应"),
+        ):
+            if name == cid and facet in ("tech", "all") and terms.intersection(keywords.split()):
+                matches["已核入口"] = cue
+                score += 12
+        if not score:
+            continue
+        folder = VISUAL / "previews"
+        info = folder / (name+".json")
+        meta = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}
+        base = VISUAL / "cases" / name
+        entry = {"id": name, "name": row["name"], "clues": matches,
+                 "style": str(base/"STYLE.md"), "code": str(base/"demo/index.html")}
+        for key, ext in (("cover", ".webp"), ("sheet", ".sheet.webp")):
+            path = folder / (name+ext)
+            if path.is_file() and (meta.get("cover") if key == "cover" else meta.get("status") == "sampled"):
+                entry[key] = str(path)
+        if "sheet" in entry:
+            entry["seconds"] = meta["frames"]
+        found.append((score, "sheet" in entry, len(matches), entry))
+    return [v[-1] for v in sorted(found, key=lambda v: v[:3], reverse=True)[:limit]]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("terms", nargs="*")
+    parser.add_argument("--facet", choices=("all", *RULES), default="all")
+    parser.add_argument("--limit", type=int, choices=(1,2,3), default=3)
+    parser.add_argument("--build", action="store_true", help="maintainer: regenerate facets.json")
+    args = parser.parse_args()
+    if args.build:
+        build()
+    if args.terms:
+        print(json.dumps(search(" ".join(args.terms), args.facet, args.limit), ensure_ascii=False, indent=2))
+    elif not args.build:
+        parser.error("provide a case id or keywords")
+
