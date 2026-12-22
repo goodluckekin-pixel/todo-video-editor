@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.4.4**
+Current version: **0.4.5**
 
 ## What is included
 

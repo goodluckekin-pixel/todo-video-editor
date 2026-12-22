@@ -158,6 +158,42 @@ class VisualCaseTests(unittest.TestCase):
                       "学其方法，复用其技术", "demo/index.html"):
             self.assertIn(token, doc)
 
+    def test_local_gallery_present_and_complete(self):
+        # Local gallery must ship with the skill and stay self-contained so it
+        # opens over file:// with no server and no network.
+        self.assertTrue((VISUAL / "build_gallery.py").is_file())
+        html_path = VISUAL / "index.html"
+        self.assertTrue(html_path.is_file())
+        html = html_path.read_text(encoding="utf-8")
+        self.assertNotIn("__DATA__", html)  # generator placeholder must be rendered
+        self.assertIn("const DATA", html)
+        self.assertIn("doorlessai.github.io", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("index.html", (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8"))
+        # Detail modal carries a copyable usage prompt driven by case id/name + ratio + topic.
+        for token in ('id="topic"', 'id="copyPrompt"', 'id="promptText"',
+                      "复制提示词", "用 explainer-video 的", "风格做一支"):
+            self.assertIn(token, html)
+
+        # Embedded data must cover every case and only reference previews that exist.
+        import re
+        m = re.search(r"const DATA\s*=\s*(\{.*?\});\s*\n", html, re.S)
+        self.assertIsNotNone(m, "embedded DATA not found")
+        data = json.loads(m.group(1))
+        index = load_index()
+        self.assertEqual(data["count"], index["count"])
+        self.assertEqual(len(data["cases"]), index["count"])
+        self.assertEqual(data["license"], "MIT")
+        self.assertEqual(len(data["stations"]), 8)
+        by_id = {c["id"]: c for c in data["cases"]}
+        self.assertEqual(set(by_id), {c["id"] for c in index["cases"]})
+        for c in data["cases"]:
+            if c["preview"]:
+                assertTrue = (VISUAL / "previews" / f"{c['id']}.webp").is_file()
+                self.assertTrue(assertTrue, f"missing preview for {c['id']}")
+            if c["sheet"]:
+                self.assertTrue((VISUAL / "previews" / f"{c['id']}.sheet.webp").is_file(),
+                                f"missing sheet for {c['id']}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

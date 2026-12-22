@@ -20,6 +20,19 @@
 - `cases/<slug>/style.json`：案例原始结构化元数据。
 - `cases/<slug>/demo/index.html`：案例的实际可运行源码（保留真实实现，不压缩为提示词）。
 - `build_index.py`：索引再生成脚本；新增案例后重跑即可刷新 `INDEX.json`。
+- `build_gallery.py`：本地浏览页再生成脚本；`INDEX.json` 或 `previews/` 变化后在 `visual-cases/` 运行 `python build_gallery.py` 刷新 `index.html`。
+- `index.html`：自包含的本地案例浏览页，双击即可打开，无需联网。
+
+## 本地浏览页（给用户看更多风格）
+
+展示候选风格时，若用户说想看更多风格/案例，可打开 `visual-cases/index.html`（双击打开，无需服务、无需联网）：
+
+- 左侧按 8 个 `station` 分类筛选，顶部支持关键词搜索与 16:9 / 9:16 比例筛选。
+- 点击卡片弹出该案例的预览图与详情：描述、视觉风格、动画表现、适用场景、技术、详情与源码路径。
+- 数据与图片均为本地相对路径（数据内嵌，图片走 `previews/`），`file://` 下即可正常显示。
+- 未分发预览的案例会标明“该案例含第三方素材，未分发预览图”。
+
+在线参考站为 `https://doorlessai.github.io/explainer-video/`。浏览页只是扩展选项，不改变候选方案的呈现与确认流程；检索案例时仍按下面的按需规则执行，禁止一次性加载全部案例源码。
 
 ## 快速定位与看图
 
