@@ -167,8 +167,10 @@ class VisualCaseTests(unittest.TestCase):
         html = html_path.read_text(encoding="utf-8")
         self.assertNotIn("__DATA__", html)  # generator placeholder must be rendered
         self.assertIn("const DATA", html)
-        self.assertIn("doorlessai.github.io", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertIn("index.html", (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8"))
+        skill_doc = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("可点击的预览卡片", skill_doc)
+        self.assertIn("对话里点不开", skill_doc)
+        self.assertIn("可点击的预览卡片", (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8"))
         # Detail modal carries a copyable usage prompt driven by case id/name + ratio + topic.
         for token in ('id="topic"', 'id="copyPrompt"', 'id="promptText"',
                       "复制提示词", "用 explainer-video 的", "风格做一支"):

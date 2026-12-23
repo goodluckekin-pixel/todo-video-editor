@@ -33,7 +33,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/3d-globe-network/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -79,7 +79,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/agent-swarm-orch/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -119,9 +119,16 @@
       ],
       "camera": "Time | Camera and action",
       "codePath": "visual-cases/cases/ai-automation-pipeline/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "three-addon:RoomEnvironment.js",
+        "three-addon:RoundedBoxGeometry.js",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:physical-world.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/ai-automation-pipeline/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -167,7 +174,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/ai-risk-creature-fable/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -214,7 +221,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/algorithm-manim-canvas/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -262,7 +269,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/amerra-medical-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "The six supplied in-video frames from [Amerra Medical](https://www.youtube.com/@Amerra) establish the visual treatment. The [benchmark film](https://www.youtube.com/watch?v=EyJGwsW6VxU) supplies the high-key cut face, wa",
       "supports": [
@@ -314,7 +321,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/anatomy-orbit-tutorial/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -361,7 +368,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/ancient-athens-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -409,7 +416,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/ancient-civ-mapboard/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -457,7 +464,7 @@
         "three-addon:RoundedBoxGeometry.js"
       ],
       "demoPath": "visual-cases/cases/api-cost-showdown/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -503,7 +510,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/astrum-space-odyssey/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -552,7 +559,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/aviation-blackbox-radar/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -602,7 +609,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/aviation-design-chronicle/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -650,7 +657,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/battle-map-tactics/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -698,7 +705,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/bazbattles-war-parchment/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -747,7 +754,7 @@
         "three-addon:RoundedBoxGeometry.js"
       ],
       "demoPath": "visual-cases/cases/before-after-ux-slider/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -792,7 +799,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/bento-keynote/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -839,7 +846,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/billion-dark-cinema/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -885,7 +892,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/bio-cellular-micro/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -932,7 +939,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/blackhole-glsl/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -981,7 +988,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/border-microcartography/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1022,9 +1029,14 @@
       ],
       "camera": "## Shot plan Time at 30 fps | Camera and action | Readable landmarks 9.6–14.4 s · 288–431 | Track a moving point along a bent copper run. Pass the vertical vias and look down through the gaps to the crossing metal level. | A gold line and cyan carriers identify one path through the copper",
       "codePath": "visual-cases/cases/branch-hardware-3d/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:physical-world.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/branch-hardware-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1073,7 +1085,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/canon-ship-turntable/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1117,7 +1129,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/casually-minimal-doodle/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1161,9 +1173,14 @@
       ],
       "camera": "## Shot plan Time in seconds | Camera and subject | What should remain clear 0–4.5 | Track a pale cell along an opened capillary. Descend toward the channel as red discs tumble past. | A wet burgundy wall separates the current from densely packed rose tissue.",
       "codePath": "visual-cases/cases/cellular-bio-3d/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "three-addon:MarchingCubes.js",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/cellular-bio-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1213,7 +1230,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/cgpgrey-stick-logic/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1263,7 +1280,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/cinema-code-diff/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1310,7 +1327,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/civic-infra-exploded/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1359,7 +1376,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/clean-vector-explainer/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1402,10 +1419,11 @@
       "dependencies": [
         "explainer-runtime:stage.js",
         "explainer-runtime:physical-world.js",
-        "explainer-runtime:motion.js"
+        "explainer-runtime:motion.js",
+        "explainer-runtime:repo-payload.js"
       ],
       "demoPath": "visual-cases/cases/cli-terminal-launch/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1452,7 +1470,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/clinical-procedure-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1500,7 +1518,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/coldfusion-empire/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1549,7 +1567,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/cosmos-ambient-odyssey/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "Scale.** The sphere marks the limit of observation. The flight is illustrative and changes scale between shots. See [NASA on the cosmic web](https://science.nasa.gov/universe/galaxies/large-scale-structures/) and [the Un",
       "supports": [
@@ -1595,7 +1613,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/crash-physics-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1643,7 +1661,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/cyberpunk-glitch/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1689,7 +1707,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/day30-challenge-tracker/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1735,7 +1753,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/dayone-docu-essay/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1784,7 +1802,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/desktop-stickman-studio/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1831,7 +1849,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/domain-knowledge-poster/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1880,7 +1898,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/domino-chain-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1927,7 +1945,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/dopamine-brain-spike/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -1976,7 +1994,7 @@
         "three"
       ],
       "demoPath": "visual-cases/cases/eastory-frontline-map/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2025,7 +2043,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/empire-rank-timeline/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2076,7 +2094,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/empire-territory-timelapse/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2124,7 +2142,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/engineering-force-diagram/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2165,9 +2183,13 @@
       ],
       "camera": "Frames at 30 fps | Time in seconds | Camera and action 126–257 | 4.2–8.6 | Cut across the eyeline. Pull back as the elbow opens and the commander points into the light.",
       "codePath": "visual-cases/cases/epichistory-3d-campaign/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/epichistory-3d-campaign/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2216,7 +2238,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/evolution-agent-blobs/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2265,7 +2287,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/exploded-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2314,7 +2336,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/fern-3d-crime-room/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2361,7 +2383,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/finance-diorama-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2408,7 +2430,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/flotilla-track-diagram/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2456,7 +2478,7 @@
         "three-addon:RoundedBoxGeometry.js"
       ],
       "demoPath": "visual-cases/cases/founder-mrr-milestone/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2502,7 +2524,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/geo-puzzle-diagram/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2548,7 +2570,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/geohistory-map-chronicle/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2597,7 +2619,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/geopolitics-chokepoint/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2647,7 +2669,7 @@
         "explainer-runtime:repo-payload.js"
       ],
       "demoPath": "visual-cases/cases/github-3d-skyline/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2693,7 +2715,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/globaldata-3d-scale/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "Moon diameters use twice the mean radii in [JPL's satellite table](https://ssd.jpl.nasa.gov/sats/phys_par/), rounded to kilometers. Hyperion uses a mean diameter for its irregular shape. Ceres uses the [JPL mean radius](",
       "supports": [
@@ -2741,7 +2763,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/heritage-architecture-walk/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2791,7 +2813,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/hoog-3d-monolith/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2838,7 +2860,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/illustrated-civilization-story/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2890,7 +2912,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/industrial-flow-cutaway/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2938,7 +2960,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/inflation-basket-shrink/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -2984,7 +3006,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/infographics-flat-motion/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3034,7 +3056,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/intuitive-3d-physics/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3083,7 +3105,7 @@
         "explainer-runtime:three-helpers.js"
       ],
       "demoPath": "visual-cases/cases/iphone-spatial-reel/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3128,7 +3150,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/kento-bento-blueprint/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3176,7 +3198,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/kinetic-data-poster/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3223,7 +3245,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/kinetic-stomp-drums/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3270,7 +3292,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/kurzgesagt-cosmos/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3319,7 +3341,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/lemmino-noir-dossier/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3367,7 +3389,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/lesics-engineering-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3411,9 +3433,15 @@
       ],
       "camera": "",
       "codePath": "visual-cases/cases/liquid-glass-manifesto/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "three-addon:RoomEnvironment.js",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:physical-world.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/liquid-glass-manifesto/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3461,7 +3489,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/llm-transformer-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3511,7 +3539,7 @@
         "three-addon:MarchingCubes.js"
       ],
       "demoPath": "visual-cases/cases/local-vs-cloud-stack/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3551,9 +3579,18 @@
       ],
       "camera": "0–5 s | The camera moves off the machined edge as the lid opens. The repository name and tagline introduce the product. 10–15 s | The camera clears the opposite side of the keyboard.",
       "codePath": "visual-cases/cases/macbook-3d-showcase/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "three-addon:RoomEnvironment.js",
+        "three-addon:RoundedBoxGeometry.js",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:physical-world.js",
+        "explainer-runtime:three-helpers.js",
+        "explainer-runtime:repo-payload.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/macbook-3d-showcase/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3600,7 +3637,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/machine-cutaway-3d/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3647,7 +3684,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/macmave-3d-mystery/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3696,7 +3733,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/macro-cycle-clock/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "Draw a single ivory hairline with two returning curls at each corner. Center a small oval clock above the lettering, with a scroll on either side. Keep the two levels of italic type below a short rule. The clock, title, ",
       "supports": [
@@ -3745,7 +3782,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/magnates-corkboard/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3791,7 +3828,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/metro-line-growth/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3839,7 +3876,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/military-toe-cards/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3887,7 +3924,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/mindset-minimal-ink/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3934,7 +3971,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/motorsport-crash-replay/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -3981,7 +4018,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/nasa-cosmos-sim/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "# NASA Scientific Space 3D Simulation · NASA 科学级天体与轨道三维仿真 | The visual reference is the supplied set of in-video frames from [NASA Goddard](https://www.youtube.com/@NASAGoddard). The demo uses original procedural imagery. The observatory takes the place of the ground observers in",
       "supports": [
@@ -4031,7 +4068,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/nation-animated-chronicle/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4079,7 +4116,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/nautical-diagram-cutaway/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4127,7 +4164,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/naval-convoy-chart/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4174,7 +4211,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/old-vs-new-workflow/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4221,7 +4258,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/ops-room-track/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4270,7 +4307,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/organ-physiology-anim/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4320,7 +4357,7 @@
         "three"
       ],
       "demoPath": "visual-cases/cases/oversimplified-history-stage/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4368,7 +4405,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/pareto-80-20-lever/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4414,7 +4451,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/pharma-moa-whiteboard/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4462,7 +4499,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/polity-year-morph/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4511,7 +4548,7 @@
         "three"
       ],
       "demoPath": "visual-cases/cases/polymatter-vector-econ/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4562,7 +4599,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/ponzi-pyramid-collapse/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4612,7 +4649,7 @@
         "three-addon:RoundedBoxGeometry.js"
       ],
       "demoPath": "visual-cases/cases/pricing-tier-magnet/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4657,7 +4694,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/product-hunt-teaser/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4703,7 +4740,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/prompt-to-profit-loop/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4749,7 +4786,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/quantum-fluid-shader/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4795,7 +4832,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/quiz-countdown-hook/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4843,7 +4880,7 @@
         "explainer-runtime:primitives.js"
       ],
       "demoPath": "visual-cases/cases/quote-highlighter-reel/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4890,7 +4927,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/realdata-3d-columns/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4940,7 +4977,7 @@
         "explainer-runtime:cinema-fx.js"
       ],
       "demoPath": "visual-cases/cases/receipt-expose-scroll/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -4986,7 +5023,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/rich-vs-broke-cashflow/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5034,7 +5071,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/rise-fall-map-essay/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5083,7 +5120,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/saas-spatial-tour/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5128,7 +5165,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/satire-punch-explainer/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5177,7 +5214,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/schooloflife-vintage-collage/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5221,9 +5258,13 @@
       ],
       "camera": "Seconds | Camera and action | Lighting cue 0–4.4 | Track the aircraft from the forward quarter toward broadside. Let the near wing sweep across the cloud tops. | Cool sky on the upper skin, warm ground reflection under the cabin.",
       "codePath": "visual-cases/cases/science-scale-journeys/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/science-scale-journeys/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5274,7 +5315,7 @@
         "three-addon:RoundedBoxGeometry.js"
       ],
       "demoPath": "visual-cases/cases/side-hustle-scoreboard/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5314,9 +5355,13 @@
       ],
       "camera": "## Shot plan 9–14 | Lower the camera, orbit toward Martinengo and advance the section through its tip. Follow the cut with the label leader. | Sweep and stamp 14–20 | Pull back.",
       "codePath": "visual-cases/cases/siege-fortress-diagram/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/siege-fortress-diagram/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5361,7 +5406,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/social-thread-viral/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5406,7 +5451,7 @@
         "explainer-runtime:physical-world.js"
       ],
       "demoPath": "visual-cases/cases/spatial-command-k/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5447,9 +5492,13 @@
       ],
       "camera": "**Camera.** Track the same model throughout. In portrait, roll the spine toward vertical and route the coil labels below the ship. In landscape, follow the spine left to right and put the labels beside the stern.",
       "codePath": "visual-cases/cases/speculative-ship-systems/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/speculative-ship-systems/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5497,7 +5546,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/split-timeline-heist/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5547,7 +5596,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/sports-telestrator/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5596,7 +5645,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/spotlight-map-flyover/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5644,7 +5693,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/stat-chart-race/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5692,7 +5741,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/stick-qa-history/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5740,7 +5789,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/structural-load-sketch/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5790,7 +5839,7 @@
         "explainer-runtime:cinema.js"
       ],
       "demoPath": "visual-cases/cases/sunnyv2-rise-fall/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5837,7 +5886,7 @@
         "explainer-runtime:cinema-fx.js"
       ],
       "demoPath": "visual-cases/cases/swiss-kinetic/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5883,7 +5932,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/system-arch-iso/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5925,9 +5974,13 @@
       ],
       "camera": "9.4–14.6 | 282–437 | Track the passenger above a village. The sun barely moves while three ridges slide past at different speeds. In portrait the flower sits below the gardener, the village horizon drops, the swallow approaches from below and the landing pair move closer together.",
       "codePath": "visual-cases/cases/teded-editorial-cutout/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js",
+        "three"
+      ],
       "demoPath": "visual-cases/cases/teded-editorial-cutout/demo/index.html",
-      "openfilmFit": "画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -5973,9 +6026,13 @@
       ],
       "camera": "19.6–24 s | Harbor | The same grain loads into the holds. The camera follows the ships out.",
       "codePath": "visual-cases/cases/token-senate-diagram/demo/index.html",
-      "dependencies": [],
+      "dependencies": [
+        "three",
+        "explainer-runtime:stage.js",
+        "explainer-runtime:motion.js"
+      ],
       "demoPath": "visual-cases/cases/token-senate-diagram/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -6024,7 +6081,7 @@
         "explainer-runtime:primitives.js"
       ],
       "demoPath": "visual-cases/cases/tool-stack-blueprint/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -6069,7 +6126,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/viral-retention-hook/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -6116,7 +6173,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/vox-halftone/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "Coast** · [EOxCloudless](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The regional mosa | Elevation** · [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), accessed 2026-12-12. The local height field is resampled from Terrarium tiles. See [terrain data credits](https://github.com/tile | Photograph** · [Vancouver Skyline](https://commons.wikimedia.org/wiki/File:Vancouver_Skyline.jpg) by Rob Holland, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Resized, cropped and annotated for the inset. | Night lights** · [NASA Earth Observatory, Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/). The flat color map is resampled, reprojected and tinted for the globe.",
       "supports": [
@@ -6166,7 +6223,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/wealth-compounding/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -6213,7 +6270,7 @@
         "explainer-runtime:motion.js"
       ],
       "demoPath": "visual-cases/cases/wealth-scale-skyscraper/demo/index.html",
-      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步；可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [
@@ -6261,7 +6318,7 @@
         "explainer-runtime:cinema-fx.js"
       ],
       "demoPath": "visual-cases/cases/year-wrapped-recap/demo/index.html",
-      "openfilmFit": "原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD；st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "openfilmFit": "可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
       "license": "explainer-video 仓库 MIT License (Copyright 2026 Crazy Mei); 案例源码可商用/修改/分发，须保留 MIT 声明。",
       "thirdPartyAssets": "",
       "supports": [

@@ -58,7 +58,7 @@ def extract_third_party(style_md: str) -> str:
 
 def demo_dependencies(html: str) -> list[str]:
     deps: list[str] = []
-    for m in re.finditer(r'from\s+"([^"]+)"', html):
+    for m in re.finditer(r'from\s*["\']([^"\']+)["\']', html):
         src = m.group(1)
         if src == "three":
             deps.append("three")
@@ -80,9 +80,7 @@ def openfilm_fit(tech: list[str], deps: list[str]) -> str:
     if any("three" in t.lower() for t in tech) or any(d.startswith("three") for d in deps):
         notes.append("含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步")
     if any(d.startswith("explainer-runtime:stage") for d in deps):
-        notes.append("原 stage.start((t,st)=>…)/rAF/HUD 须改写为 window.film.frame(t)，去掉自动循环与 HUD")
-    if any(d.startswith("explainer-runtime:") for d in deps):
-        notes.append("st.W/H/safe/isPortrait/drawText 等 st 能力需映射到 OpenFilm 舞台尺寸与安全区")
+        notes.append("可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)")
     notes.append("画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载")
     return "；".join(notes)
 
