@@ -73,13 +73,38 @@ def build():
 
 def search(query, facet="all", limit=3):
     terms = {t.lower() for t in re.split(r"[\s，,、]+", query.strip()) if t}
+    # Match unsegmented Chinese phrases against short catalogue fields.
+    genres = set()
+    catalogue = {}
+    phrases = set()
+    if facet == "all":
+        items = json.loads((VISUAL / "INDEX.json").read_text(encoding="utf-8"))["cases"]
+        catalogue = {item["id"]: item for item in items}
+        genres = set(re.findall("科普|教程|教学|纪录片|广告|宣传片|剧情|访谈|测评|解说", query))
+        terms -= genres
+        topics = re.sub(r"做一个|介绍一下|一条|如何|跨越|到达|另一个国家|一分钟以内", " ", query)
+        for genre in genres:
+            topics = topics.replace(genre, " ")
+        for word in re.findall(r"[一-鿿]{2,}", topics):
+            for n in (2, 3, 4):
+                phrases.update(word[i:i+n] for i in range(len(word)-n+1))
+        phrases -= set("做一 一个 一条 关于 视频 科普 动画 分钟 如何 到达 什么 为什么 介绍 制作 生成 以内 画面 风格".split())
+        # Expand concepts, never pin an example ID or imply a technical match.
+        for pattern, related in (
+            (r"跨洋|跨越大洋|跨海|海底光缆|海底电缆", "海缆 光缆 跨洋"),
+            (r"微信|消息传输|信息传输", "通信 信号"),
+            (r"二分查找|折半查找|二分搜索", "算法 搜索"),
+            (r"纸飞机", "飞行"),
+        ):
+            if re.search(pattern, query):
+                phrases.update(related.split())
     found = []
     for row in json.loads(FACETS.read_text(encoding="utf-8")):
         name = row["id"]
         cues = {k: v for kind in RULES if facet in ("all", kind) for k, v in row[kind].items()}
         score = 0
         matches = {}
-        for t in terms:
+        for t in sorted(terms):
             matching = {k: v for k, v in cues.items() if t in (k+" "+v).lower()}
             matches.update(matching)
             if t == name:
@@ -88,6 +113,28 @@ def search(query, facet="all", limit=3):
                 score += 5
             elif facet == "all" and t in (name+" "+row["description"]+row["name"]).lower():
                 score += 2
+        if facet == "all":
+            item = catalogue[name]
+            title = row["name"]+" "+row["description"]
+            uses = " ".join(item.get("videoTypes", []))
+            extra = " ".join((item.get("nameEn", ""), item.get("visualStyle", ""),
+                              item.get("animation", ""), uses)).lower()
+            # Genre is weak evidence: a specific scene should outrank a category alone.
+            category = item.get("station", "")
+            tags = sorted(g for g in genres if g in title or g in uses or g in category)
+            if tags:
+                matches["用途标签"] = " ".join(tags)
+                score += 1 + int(any(g in row["name"] for g in tags))
+            hits = {t for t in terms if t in extra or t in category}
+            # Prefer longer matches and avoid counting nested fragments twice.
+            clues = []
+            for phrase in sorted(phrases, key=lambda x: (-len(x), x)):
+                if phrase in title or phrase in uses:
+                    if not any(phrase in longer for longer in clues):
+                        clues.append(phrase)
+            if hits or clues:
+                matches["题材线索"] = " ".join(dict.fromkeys(sorted(hits)+clues[:5]))
+                score += min(24, 4*len(hits)+sum(len(c)+(c in title) for c in clues))
         # Source-audited entry points take priority over keyword clues.
         for cid, keywords, cue in (
             ("fern-3d-crime-room", "步态 行走 跑步 奔跑 支撑脚 膝盖", "walk: 行走支撑与摆动腿，非完整跑步"),
@@ -103,7 +150,7 @@ def search(query, facet="all", limit=3):
         info = folder / (name+".json")
         meta = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}
         base = VISUAL / "cases" / name
-        entry = {"id": name, "name": row["name"], "clues": matches,
+        entry = {"id": name, "name": row["name"], "description": row["description"], "clues": matches,
                  "style": str(base/"STYLE.md"), "code": str(base/"demo/index.html")}
         for key, ext in (("cover", ".webp"), ("sheet", ".sheet.webp")):
             path = folder / (name+ext)
@@ -119,7 +166,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("terms", nargs="*")
     parser.add_argument("--facet", choices=("all", *RULES), default="all")
-    parser.add_argument("--limit", type=int, choices=(1,2,3), default=3)
+    parser.add_argument("--limit", type=int, choices=range(1,10), default=3)
     parser.add_argument("--build", action="store_true", help="maintainer: regenerate facets.json")
     args = parser.parse_args()
     if args.build:
