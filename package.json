@@ -17,6 +17,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "build:workbuddy": "node tools/build-workbuddy.mjs",
     "check": "node bin/cli.mjs check"
   },
   "engines": {
