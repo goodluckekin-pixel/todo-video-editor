@@ -147,7 +147,9 @@
   "id": "aviation-blackbox-radar",
   "name": "航班雷达与黑匣子复盘",
   "description": "721 航班从雷达上消失后，黑匣子又记录了 36 秒。",
-  "art": {},
+  "art": {
+   "图表 数据 信息图": "chart"
+  },
   "expression": {},
   "tech": {
    "镜头 运镜 视差": "lookAt L423"
@@ -317,7 +319,8 @@
   "art": {
    "绘本 插画 手绘": "doodle",
    "剪纸 拼贴 纸张": "Cutout",
-   "极简 留白": "minimal"
+   "极简 留白": "minimal",
+   "图表 数据 信息图": "图表"
   },
   "expression": {},
   "tech": {
@@ -817,6 +820,44 @@
   }
  },
  {
+  "id": "huashu-art-showreel",
+  "name": "十五个艺术史时代快切 Showreel",
+  "description": "一只猫与一个女孩穿过 15 个画风时代，在 14 秒内按拍子连续转场，全部由 Canvas 2D 代码绘制。",
+  "art": {
+   "角色 人物": "character"
+  },
+  "expression": {
+   "时间流逝 演变": "年份",
+   "展示 快切 画风": "showreel"
+  },
+  "tech": {}
+ },
+ {
+  "id": "huashu-finance-chart",
+  "name": "经济学人式财经图表",
+  "description": "版式先出，坐标系再立，数据长出，最后只标一件事；柱状、折线与 K 线同源驱动。",
+  "art": {
+   "图表 数据 信息图": "chart"
+  },
+  "expression": {
+   "时间流逝 演变": "timeline"
+  },
+  "tech": {}
+ },
+ {
+  "id": "huashu-talking-head",
+  "name": "口播包装与词级花字",
+  "description": "名牌、数字卡、关键词花字、章节卡与角标按词级时间落点，自动避开讲话者并适配横竖屏。",
+  "art": {
+   "排版 动态文字": "talking-head"
+  },
+  "expression": {
+   "时间流逝 演变": "timeline",
+   "口播 逐字 词级": "talking-head"
+  },
+  "tech": {}
+ },
+ {
   "id": "illustrated-civilization-story",
   "name": "深色网格手绘历史插画",
   "description": "挑起的眉毛、黏土上的印痕，还有印度河文明留下的一道难题。",
@@ -1199,7 +1240,9 @@
   "id": "naval-convoy-chart",
   "name": "海战船队航迹图",
   "description": "镜头掠过海面，沿战时海图上的航线追踪船队的去向。",
-  "art": {},
+  "art": {
+   "图表 数据 信息图": "chart"
+  },
   "expression": {
    "追逐 轨迹 路线": "追踪"
   },
@@ -1457,7 +1500,8 @@
   "name": "空间毛玻璃界面导览",
   "description": "三维透视悬浮工作台，融合光标交互动效、快捷命令面板与实时增长图表。",
   "art": {
-   "玻璃 透明": "玻璃"
+   "玻璃 透明": "玻璃",
+   "图表 数据 信息图": "图表"
   },
   "expression": {
    "距离 尺度 空间缩放": "zoom",
@@ -1639,7 +1683,9 @@
   "id": "stat-chart-race",
   "name": "动态排行榜赛跑图",
   "description": "十条彩色横柱随年份交替领先，展现千年间的排名变化。",
-  "art": {},
+  "art": {
+   "图表 数据 信息图": "stat-chart"
+  },
   "expression": {
    "时间流逝 演变": "年份",
    "数量变化 增长 排名": "排行"

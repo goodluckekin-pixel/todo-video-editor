@@ -1,8 +1,8 @@
 {
   "schema": "todo-video-editor.visual-cases/1",
-  "source": "https://github.com/doorlessai/explainer-video",
-  "sourceLicense": "MIT",
-  "count": 132,
+  "source": "https://github.com/doorlessai/explainer-video | https://github.com/alchaincyf/huashu-motion",
+  "sourceLicense": "MIT（多来源，逐案例署名见各条 license 字段）",
+  "count": 135,
   "usage": "先读本轻量索引；命中后按 detailPath / codePath 读取单个案例；禁止一次性加载全部案例。",
   "cases": [
     {
@@ -2832,6 +2832,140 @@
       "benchmark": "Hoog",
       "detailPath": "visual-cases/cases/hoog-3d-monolith/STYLE.md",
       "metaPath": "visual-cases/cases/hoog-3d-monolith/style.json"
+    },
+    {
+      "id": "huashu-art-showreel",
+      "name": "十五个艺术史时代快切 Showreel",
+      "nameEn": "Fifteen Eras: Art-History Speedrun",
+      "description": "一只猫与一个女孩穿过 15 个画风时代，在 14 秒内按拍子连续转场，全部由 Canvas 2D 代码绘制。",
+      "station": "电影感视觉随笔与先锋美学",
+      "videoTypes": [
+        "能力展示、年度回顾与「用 X 制作」的 Showreel",
+        "按节拍快切多种美术风格的开场与转场设计",
+        "单只角色贯穿全片、跨画风保持识别度的视觉叙事"
+      ],
+      "visualStyle": "Canvas 2D",
+      "animation": "beat-locked transitions",
+      "techniques": [
+        "Canvas 2D",
+        "pure renderFrame(t)",
+        "15 era scene modules",
+        "beat-locked transitions",
+        "procedural brush and texture",
+        "character continuity"
+      ],
+      "camera": "## 时间轴与镜头语言 0.0–1.13s：片头标题 `TEA ACROSS THE AGES` 留在画面下方，镜头对准岩画里的猫与女孩。 1.13–13.0s：镜头按拍子逐时代推进，每个时代固定构图但改变笔法与色系；年份牌在右上角持续报时，给快切建立时间锚。",
+      "codePath": "visual-cases/cases/huashu-art-showreel/demo/index.html",
+      "dependencies": [],
+      "demoPath": "visual-cases/cases/huashu-art-showreel/demo/index.html",
+      "openfilmFit": "GSAP paused timeline 案例：可由 frame(t) 调用 tl.time(t) 驱动；须排查 history-dependent 补间；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "license": "改编自 huashu-motion 0.6.1 examples/showcase（MIT，Copyright 2026 alchaincyf）；art-motion 引擎移植自 huashu-art-motion（MIT，见 demo/vendor/art-motion/LICENSE 与 NOTICE.md）；GSAP 3.14.2 按 GSAP Standard no-charge License 随附；22 款展示/衬线字体为 SIL OFL 1.1（见 demo/assets/fonts/OFL.txt 与 LICENSES.md）。已关闭片尾原作水印，保留全部许可文件。",
+      "thirdPartyAssets": "",
+      "supports": [
+        "16:9"
+      ],
+      "duration": 14.36,
+      "palette": [
+        "#111111",
+        "#E8D8B0",
+        "#C8553D",
+        "#2B4C7E",
+        "#F2ECE1",
+        "#E2554E"
+      ],
+      "benchmark": "",
+      "detailPath": "visual-cases/cases/huashu-art-showreel/STYLE.md",
+      "metaPath": "visual-cases/cases/huashu-art-showreel/style.json"
+    },
+    {
+      "id": "huashu-finance-chart",
+      "name": "经济学人式财经图表",
+      "nameEn": "Economist-Style Finance Chart",
+      "description": "版式先出，坐标系再立，数据长出，最后只标一件事；柱状、折线与 K 线同源驱动。",
+      "station": "商业拆解、财富逻辑与全球地图",
+      "videoTypes": [
+        "营收、增长、市占率等可核验的财务数字讲解",
+        "带单一转折点的趋势叙事与财报解读",
+        "A 股红涨绿跌的 K 线行情复盘"
+      ],
+      "visualStyle": "Canvas 2D, bar / line / candlestick",
+      "animation": "GSAP paused timeline",
+      "techniques": [
+        "Canvas 2D",
+        "GSAP paused timeline",
+        "CLIP grammar engine",
+        "JSON data series",
+        "bar / line / candlestick",
+        "single-point annotation"
+      ],
+      "camera": "柱状图 / 折线图 / K 线由同一份 `series` JSON 驱动，切换 `chart` 即换形态，不需要重写镜头。 ## 时间轴与镜头语言 0.0s：标题与指标单位先出，镜头静止，确立版式与阅读顺序。",
+      "codePath": "visual-cases/cases/huashu-finance-chart/demo/index.html",
+      "dependencies": [],
+      "demoPath": "visual-cases/cases/huashu-finance-chart/demo/index.html",
+      "openfilmFit": "GSAP paused timeline 案例：可由 frame(t) 调用 tl.time(t) 驱动；须排查 history-dependent 补间；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "license": "改编自 huashu-motion 0.6.1 templates/finance-chart（MIT，Copyright 2026 alchaincyf）；底层 runtime/clip 源自 huashu-art-motion（MIT，见 demo/vendor/clip/LICENSE 与 NOTICE.md）；GSAP 3.14.2 按 GSAP Standard no-charge License 随附；Noto Sans SC / Roboto Condensed 字体为 SIL OFL 1.1。",
+      "thirdPartyAssets": "",
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "duration": 7,
+      "palette": [
+        "#FFFFFF",
+        "#006BA2",
+        "#C6D2D8",
+        "#E3120B",
+        "#1B9E5A",
+        "#0C0C0C"
+      ],
+      "benchmark": "",
+      "detailPath": "visual-cases/cases/huashu-finance-chart/STYLE.md",
+      "metaPath": "visual-cases/cases/huashu-finance-chart/style.json"
+    },
+    {
+      "id": "huashu-talking-head",
+      "name": "口播包装与词级花字",
+      "nameEn": "Talking-Head Packaging",
+      "description": "名牌、数字卡、关键词花字、章节卡与角标按词级时间落点，自动避开讲话者并适配横竖屏。",
+      "station": "爆款短视频与盘点打榜",
+      "videoTypes": [
+        "真人出镜口播的包装层与花字设计",
+        "访谈、Vlog、课程讲解的名牌与章节卡",
+        "按语音词级落点安排数字卡与重点强调"
+      ],
+      "visualStyle": "HTML/CSS",
+      "animation": "GSAP paused timeline",
+      "techniques": [
+        "HTML/CSS",
+        "GSAP paused timeline",
+        "word-level cues",
+        "subject avoidance layout",
+        "expo.out / back.out",
+        "count-up number card"
+      ],
+      "camera": "## 时间轴与镜头语言",
+      "codePath": "visual-cases/cases/huashu-talking-head/demo/index.html",
+      "dependencies": [],
+      "demoPath": "visual-cases/cases/huashu-talking-head/demo/index.html",
+      "openfilmFit": "GSAP paused timeline 案例：可由 frame(t) 调用 tl.time(t) 驱动；须排查 history-dependent 补间；画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载",
+      "license": "改编自 huashu-motion 0.6.1 templates/talking-head（MIT，Copyright 2026 alchaincyf）；GSAP 3.14.2 按 GSAP Standard no-charge License 随附（见 demo/vendor/GSAP-LICENSE.html）；Noto Sans SC / Inter 字体为 SIL OFL 1.1（见 demo/assets/fonts/OFL.txt 与 LICENSES.md）。原模板的 talk.mp4 与页面内音频已剥离。",
+      "thirdPartyAssets": "",
+      "supports": [
+        "16:9",
+        "9:16"
+      ],
+      "duration": 12,
+      "palette": [
+        "#E8E0D2",
+        "#FFFFFF",
+        "#D9653B",
+        "#F6DCCB",
+        "#FFD24A",
+        "#17140F"
+      ],
+      "benchmark": "",
+      "detailPath": "visual-cases/cases/huashu-talking-head/STYLE.md",
+      "metaPath": "visual-cases/cases/huashu-talking-head/style.json"
     },
     {
       "id": "illustrated-civilization-story",

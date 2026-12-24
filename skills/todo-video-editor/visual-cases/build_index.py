@@ -75,12 +75,14 @@ def demo_dependencies(html: str) -> list[str]:
     return out
 
 
-def openfilm_fit(tech: list[str], deps: list[str]) -> str:
+def openfilm_fit(tech: list[str], deps: list[str], html: str = "") -> str:
     notes = []
     if any("three" in t.lower() for t in tech) or any(d.startswith("three") for d in deps):
         notes.append("含 Three.js/WebGL：frame(t) 内需 preserveDrawingBuffer:true 并在 resolve 前 readPixels 同步")
     if any(d.startswith("explainer-runtime:stage") for d in deps):
         notes.append("可用 prepare-case.mjs 保留原舞台，由 frame(t) 驱动 seekTo(t)")
+    if "window.__timelines" in html or "CLIP.mount" in html:
+        notes.append("GSAP paused timeline 案例：可由 frame(t) 调用 tl.time(t) 驱动；须排查 history-dependent 补间")
     notes.append("画面仅依赖 t；同一 t 必须同画面；页面无声音，声音由时间轴 clip 承载")
     return "；".join(notes)
 
@@ -118,8 +120,8 @@ def main() -> int:
             "codePath": f"visual-cases/cases/{d.name}/demo/index.html",
             "dependencies": deps,
             "demoPath": f"visual-cases/cases/{d.name}/demo/index.html",
-            "openfilmFit": openfilm_fit(tech, deps),
-            "license": MIT_NOTE,
+            "openfilmFit": openfilm_fit(tech, deps, html),
+            "license": meta.get("licenseNote") or MIT_NOTE,
             "thirdPartyAssets": extract_third_party(style_md),
             "supports": meta.get("supports", []),
             "duration": meta.get("duration"),
@@ -131,8 +133,8 @@ def main() -> int:
 
     index = {
         "schema": "todo-video-editor.visual-cases/1",
-        "source": "https://github.com/doorlessai/explainer-video",
-        "sourceLicense": "MIT",
+        "source": "https://github.com/doorlessai/explainer-video | https://github.com/alchaincyf/huashu-motion",
+        "sourceLicense": "MIT（多来源，逐案例署名见各条 license 字段）",
         "count": len(entries),
         "usage": "先读本轻量索引；命中后按 detailPath / codePath 读取单个案例；禁止一次性加载全部案例。",
         "cases": entries,

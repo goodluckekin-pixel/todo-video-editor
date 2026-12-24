@@ -1,0 +1,27 @@
+{
+  "id": "huashu-art-showreel",
+  "station": "08-creative-brand",
+  "stationTitleEn": "Cinematic Essays & Visual Craft",
+  "stationTitleZh": "电影感视觉随笔与先锋美学",
+  "titleEn": "Fifteen Eras: Art-History Speedrun",
+  "titleZh": "十五个艺术史时代快切 Showreel",
+  "taglineZh": "一只猫与一个女孩穿过 15 个画风时代，在 14 秒内按拍子连续转场，全部由 Canvas 2D 代码绘制。",
+  "palette": ["#111111", "#E8D8B0", "#C8553D", "#2B4C7E", "#F2ECE1", "#E2554E"],
+  "bestForZh": [
+    "能力展示、年度回顾与「用 X 制作」的 Showreel",
+    "按节拍快切多种美术风格的开场与转场设计",
+    "单只角色贯穿全片、跨画风保持识别度的视觉叙事"
+  ],
+  "duration": 14.36,
+  "supports": ["16:9"],
+  "tech": [
+    "Canvas 2D",
+    "pure renderFrame(t)",
+    "15 era scene modules",
+    "beat-locked transitions",
+    "procedural brush and texture",
+    "character continuity"
+  ],
+  "source": "https://github.com/alchaincyf/huashu-motion",
+  "licenseNote": "改编自 huashu-motion 0.6.1 examples/showcase（MIT，Copyright 2026 alchaincyf）；art-motion 引擎移植自 huashu-art-motion（MIT，见 demo/vendor/art-motion/LICENSE 与 NOTICE.md）；GSAP 3.14.2 按 GSAP Standard no-charge License 随附；22 款展示/衬线字体为 SIL OFL 1.1（见 demo/assets/fonts/OFL.txt 与 LICENSES.md）。已关闭片尾原作水印，保留全部许可文件。"
+}

@@ -16,10 +16,11 @@ RULES = {
         "微缩 模型": r"diorama|maquette|微缩|miniature",
         "光影 材质": r"shader|物理材质|3D 光影|lighting|physical world|PBR",
         "玻璃 透明": r"玻璃|glass|refraction",
-        "排版 动态文字": r"排版|typograph|kinetic type|字效",
+        "排版 动态文字": r"排版|typograph|kinetic type|字效|花字|名牌|口播|talking.?head",
         "古代 历史 地图": r"古代|历史|地图|chronicle|mapboard|parchment",
         "极简 留白": r"极简|minimal|negative space",
         "角色 人物": r"角色|人物|火柴人|stickman|character|puppet",
+        "图表 数据 信息图": r"图表|chart|candlestick|K\s?线|柱状|折线|数据图|stat.chart",
     },
     "expression": {
         "比较 对比 反差": r"比较|对照|对比|双线|before.after|split.screen|\bvs\b",
@@ -31,6 +32,8 @@ RULES = {
         "算法 数学 几何": r"算法|几何|数学|manim|algorithm",
         "循环 递归": r"循环|递归|recursive|feedback loop",
         "追逐 轨迹 路线": r"追逐|轨迹|路线|追踪|trajectory|route",
+        "口播 逐字 词级": r"口播|talking.?head|逐字|词级|word.level|花字|名牌",
+        "展示 快切 画风": r"showreel|快切|蒙太奇|montage|串烧|画风|艺术史",
     },
     "tech": {
         "眨眼 眼神 表情": r"\b(blink|glance|gaze|eyelid|pupil)\w*\b",
@@ -89,6 +92,8 @@ def search(query, facet="all", limit=3):
             for n in (2, 3, 4):
                 phrases.update(word[i:i+n] for i in range(len(word)-n+1))
         phrases -= set("做一 一个 一条 关于 视频 科普 动画 分钟 如何 到达 什么 为什么 介绍 制作 生成 以内 画面 风格".split())
+        # Phrases crossing particle characters are noise, e.g. "的视" from "的视频".
+        phrases = {p for p in phrases if not (set(p) & set("的了吗呢吧啊"))}
         # Expand concepts, never pin an example ID or imply a technical match.
         for pattern, related in (
             (r"跨洋|跨越大洋|跨海|海底光缆|海底电缆", "海缆 光缆 跨洋"),

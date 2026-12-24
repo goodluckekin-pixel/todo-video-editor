@@ -1,6 +1,6 @@
 # 视觉参考案例库（优先检索，择优采用）
 
-本 Skill 内置一套**视觉设计与动画技术参考案例库**，来源于开源项目 `doorlessai/explainer-video`（MIT），共 132 个案例。案例库是创作能力的扩展，而非创作能力的边界。
+本 Skill 内置一套**视觉设计与动画技术参考案例库**，共 135 个案例：132 个来源于 `doorlessai/explainer-video`（MIT），另 3 个改编自 `alchaincyf/huashu-motion` 0.6.1（MIT，口播包装、财经图表、艺术史快切 Showreel）。案例库是创作能力的扩展，而非创作能力的边界。
 
 ## 参考案例与创作能力扩展
 
@@ -15,7 +15,7 @@
 
 案例库位于 Skill 根目录 `visual-cases/`：
 
-- `INDEX.json`：统一轻量索引（132 条，可直接按 id 查询）。
+- `INDEX.json`：统一轻量索引（135 条，可直接按 id 查询；逐条 `license` 字段标明来源与第三方许可）。
 - `cases/<slug>/STYLE.md`：该案例的视觉设计说明与逐秒分镜。
 - `cases/<slug>/style.json`：案例原始结构化元数据。
 - `cases/<slug>/demo/index.html`：案例的实际可运行源码（保留真实实现，不压缩为提示词）。
@@ -111,10 +111,11 @@ node scripts/prepare-case.mjs desktop-stickman-studio "<项目目录>" 9:16
 
 ## 许可证与素材
 
-案例库整体沿用 `doorlessai/explainer-video` 的 **MIT License**（版权见 `visual-cases/LICENSE-explainer-video.txt`），可商用、修改与分发，须保留声明。少数案例引用第三方地图/照片/数据，`INDEX.json` 的 `thirdPartyAssets` 字段与对应 `STYLE.md` 已逐条署名；实际使用这些素材时按署名保留出处与许可。`NOTICE.md` 有汇总声明。
+案例库来自两个 MIT 项目：`doorlessai/explainer-video`（版权见 `visual-cases/LICENSE-explainer-video.txt`）与 `alchaincyf/huashu-motion`（含其移植自 huashu-art-motion 的 grammar / 引擎，见各案例 `demo/vendor/**/LICENSE` 与 `NOTICE.md`），均可商用、修改与分发，须保留声明。少数案例引用第三方地图/照片/数据，`INDEX.json` 的 `thirdPartyAssets` 字段与对应 `STYLE.md` 已逐条署名；实际使用这些素材时按署名保留出处与许可。GSAP 3.14.2 按 GSAP Standard no-charge License 随附，字体为 SIL OFL 1.1。`NOTICE.md` 有汇总声明。
 
 ## 扩展案例库
 
-1. 在 `cases/` 下新建 `<slug>/`，放入 `style.json`、`STYLE.md`、`demo/index.html`。
-2. 回到 `visual-cases/` 运行 `python build_index.py` 刷新 `INDEX.json`。
-3. 遵守对应许可，补齐第三方素材署名。
+1. 在 `cases/` 下新建 `<slug>/`，放入 `style.json`、`STYLE.md`、`demo/index.html`（可带同目录 `vendor/` 与 `assets/`）。非 explainer-video 来源的案例在 `style.json` 中写 `source` 与 `licenseNote`，`build_index.py` 会逐条写入 `INDEX.json` 的 `license` 字段。
+2. 案例页面须满足确定性时间驱动：暴露 `window.DUR`、`window.seekTo(t)`、`window.READY`，画面只依赖 `t`、页面无声音与字幕；GSAP paused timeline 案例用 `tl.time(t)` 驱动并排查 history-dependent 补间。
+3. 回到 `visual-cases/` 运行 `python build_index.py` 刷新 `INDEX.json`，再运行 `python build_gallery.py` 刷新浏览页；补充 `previews/<id>.json` 与 cover/sheet 预览图（市场版打包依赖 `previews/<id>.json`）。
+4. 遵守对应许可，补齐第三方素材署名。

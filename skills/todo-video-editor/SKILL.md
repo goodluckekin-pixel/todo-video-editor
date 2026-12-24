@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "使用 OpenFilm 原生规范制作、修改、剪辑和预览视频，以及列出、打开、继续制作已有项目；提供图度配音、配乐、音效、图片、视频素材及按需导出。首次使用提供示例；新建视频前检查主题、比例、受众，分镜文稿与视觉风格确认、音色按需确认后再正式制作；根据内容原创设计具体可感的风格方案，分镜前优先检索案例、择优借鉴，交付前核对风格与动作表现。优先读取已安装 OpenFilm 的本地官方规范。"
-version: "0.4.8"
+version: "0.4.9"
 ---
 
 # Todo Video Editor
@@ -173,6 +173,9 @@ python scripts/service.py skill cut     # 涉及时间线时
   - [本地规范读取及下载加速](references/performance.md)
   - [媒体服务](references/media.md)
   - [视觉参考案例库（优先检索，择优采用）](references/visual-cases.md)
+  - [运动语言与片型速查](references/motion-language-library.md)
+  - [导演、节奏与配色方法](references/huashu-directing.md)
+  - [口播包装方法](references/huashu-talking-head.md)
   - [原生预览和导出](references/preview.md)
 
 ## 授权与引用

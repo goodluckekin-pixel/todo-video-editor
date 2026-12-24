@@ -53,8 +53,8 @@ class ReferenceTests(unittest.TestCase):
             name = item["id"]
             base = cases.VISUAL/"previews"
             meta = json.loads((base/(name+".json")).read_text())
-            code = (SKILL/item["codePath"]).read_text(encoding="utf-8")
-            self.assertEqual(meta["sha256"], hashlib.sha256(code.encode()).hexdigest(),name)
+            code = (SKILL/item["codePath"]).read_bytes()
+            self.assertEqual(meta["sha256"], hashlib.sha256(code).hexdigest(),name)
             if item["thirdPartyAssets"]:
                 self.assertFalse(list(base.glob(name+".*webp")))
                 self.assertEqual(meta["status"],"local-only",name)

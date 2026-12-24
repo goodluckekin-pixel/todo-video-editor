@@ -38,8 +38,9 @@ class VisualCaseTests(unittest.TestCase):
     def test_index_parseable_and_fields(self):
         data = load_index()
         self.assertEqual(data["schema"], "todo-video-editor.visual-cases/1")
-        self.assertEqual(data["source"], "https://github.com/doorlessai/explainer-video")
-        self.assertEqual(data["sourceLicense"], "MIT")
+        self.assertIn("doorlessai/explainer-video", data["source"])
+        self.assertIn("alchaincyf/huashu-motion", data["source"])
+        self.assertTrue(data["sourceLicense"].startswith("MIT"))
         self.assertGreaterEqual(data["count"], 132)
         self.assertEqual(len(data["cases"]), data["count"])
         required = {
@@ -73,6 +74,7 @@ class VisualCaseTests(unittest.TestCase):
         notice = (SKILL / "NOTICE.md").read_text(encoding="utf-8")
         self.assertIn("explainer-video", notice)
         self.assertIn("Crazy Mei", notice)
+        self.assertIn("huashu-motion", notice)
         self.assertIn("MIT License", notice)
 
     def test_scenario_search_hits(self):
@@ -89,8 +91,8 @@ class VisualCaseTests(unittest.TestCase):
             self.assertTrue(hits, f"no case matched scenario {label} ({kw})")
 
     def test_no_match_falls_back(self):
-        # "口播" has no dedicated case: the library must not force a wrong match.
-        self.assertEqual(search(load_index(), "口播"), [])
+        # "烹饪菜谱" has no dedicated case: the library must not force a wrong match.
+        self.assertEqual(search(load_index(), "烹饪菜谱"), [])
 
     def test_skill_hooks_present_and_minimal(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
@@ -184,7 +186,7 @@ class VisualCaseTests(unittest.TestCase):
         index = load_index()
         self.assertEqual(data["count"], index["count"])
         self.assertEqual(len(data["cases"]), index["count"])
-        self.assertEqual(data["license"], "MIT")
+        self.assertIn("MIT", data["license"])
         self.assertEqual(len(data["stations"]), 8)
         by_id = {c["id"]: c for c in data["cases"]}
         self.assertEqual(set(by_id), {c["id"] for c in index["cases"]})

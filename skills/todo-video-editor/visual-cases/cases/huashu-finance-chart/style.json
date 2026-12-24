@@ -1,0 +1,27 @@
+{
+  "id": "huashu-finance-chart",
+  "station": "05-finance-maps",
+  "stationTitleEn": "Business, Money & Global Maps",
+  "stationTitleZh": "商业拆解、财富逻辑与全球地图",
+  "titleEn": "Economist-Style Finance Chart",
+  "titleZh": "经济学人式财经图表",
+  "taglineZh": "版式先出，坐标系再立，数据长出，最后只标一件事；柱状、折线与 K 线同源驱动。",
+  "palette": ["#FFFFFF", "#006BA2", "#C6D2D8", "#E3120B", "#1B9E5A", "#0C0C0C"],
+  "bestForZh": [
+    "营收、增长、市占率等可核验的财务数字讲解",
+    "带单一转折点的趋势叙事与财报解读",
+    "A 股红涨绿跌的 K 线行情复盘"
+  ],
+  "duration": 7,
+  "supports": ["16:9", "9:16"],
+  "tech": [
+    "Canvas 2D",
+    "GSAP paused timeline",
+    "CLIP grammar engine",
+    "JSON data series",
+    "bar / line / candlestick",
+    "single-point annotation"
+  ],
+  "source": "https://github.com/alchaincyf/huashu-motion",
+  "licenseNote": "改编自 huashu-motion 0.6.1 templates/finance-chart（MIT，Copyright 2026 alchaincyf）；底层 runtime/clip 源自 huashu-art-motion（MIT，见 demo/vendor/clip/LICENSE 与 NOTICE.md）；GSAP 3.14.2 按 GSAP Standard no-charge License 随附；Noto Sans SC / Roboto Condensed 字体为 SIL OFL 1.1。"
+}

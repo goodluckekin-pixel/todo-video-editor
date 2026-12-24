@@ -78,6 +78,38 @@ SOFTWARE.
 
 本 skill 自身的脚本与文档采用 MIT License（见发布包根目录 `LICENSE` 文件）。
 
+## 引用了 huashu-motion（视觉参考案例与方法文档）
+
+本 skill 的 `visual-cases/` 收录了 3 个改编自 **alchaincyf/huashu-motion** 0.6.1 的参考案例（`huashu-talking-head`、`huashu-finance-chart`、`huashu-art-showreel`），并在 `references/` 下整合了运动语言库、导演节奏配色与口播包装方法。本 skill 不引入其 `om` CLI、Studio 或渲染管线，仅保留案例源码、设计说明与整合文档，并按 OpenFilm 原生规范使用。
+
+huashu-motion 采用 **MIT License**，版权与许可声明原文保留如下：
+
+```
+MIT License
+
+Copyright (c) 2026 alchaincyf (花叔 · 花生)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+随案例附带的第三方组件另有许可：GSAP 3.14.2 为 GSAP Standard "no charge" License（见各案例 `demo/vendor/GSAP-LICENSE.html`）；`runtime/clip` 与 `art-motion` 引擎源自 huashu-art-motion（MIT，见各案例 `demo/vendor/clip/LICENSE`、`demo/vendor/art-motion/LICENSE` 与 `NOTICE.md`）；随附字体为 SIL OFL 1.1（见 `demo/assets/fonts/OFL.txt` 与 `LICENSES.md`）。原项目中非 MIT 授权的「豆子花叔」卡通形象未纳入本 skill。
+
 ## 内置案例预览
 
 visual-cases/previews 的代表图来自 doorlessai/explainer-video 4.0.0 的 docs/cards，分镜及动作图由对应的原始 demo 通过本地运行时离线采样生成。原作者 Crazy Mei，MIT 授权见 [完整许可](visual-cases/LICENSE-explainer-video.txt)。未随包复制原仓库运行时。已标记第三方素材的案例只保留出处和说明，不分发其预览图片。
