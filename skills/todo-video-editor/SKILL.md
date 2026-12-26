@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
 description: "使用 OpenFilm 创建、剪辑、预览和管理视频。按用户指定或选定的风格调用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，统一接入图度媒体、时间轴和导出。新片先确认主题、比例、受众和风格，音色按需试听。"
-version: "0.5.2"
+version: "0.5.3"
 ---
 
 # Todo Video Editor

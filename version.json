@@ -1,9 +1,9 @@
 {
   "name": "todo-video-editor",
-  "version": "0.5.2",
-  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.5.2.zip",
+  "version": "0.5.3",
+  "package": "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.5.3.zip",
   "packages": [
-    "https://registry.npmmirror.com/@chutuhao/todo-video-editor/-/todo-video-editor-0.5.2.tgz",
-    "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.5.2.zip"
+    "https://registry.npmmirror.com/@chutuhao/todo-video-editor/-/todo-video-editor-0.5.3.tgz",
+    "https://github.com/goodluckekin-pixel/todo-video-editor/archive/refs/tags/v0.5.3.zip"
   ]
 }
