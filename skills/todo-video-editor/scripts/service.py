@@ -32,6 +32,7 @@ from pathlib import Path
 
 from runtime_download import verified_download, remote_checksum, checksum_from_text, sha256_file
 from update_check import check_due, NETWORK_TIMEOUT_SECONDS
+from voice_timing import normalize_words, real_duration, to_vtt as words_to_vtt
 
 SERVICE_API = "https://api.chutuhao.com/api/v1"
 SERVICE_STUDIO = f"{SERVICE_API}/studio"
@@ -46,7 +47,7 @@ AUTH_REFRESH = f"{SERVICE_API}/auth/todo/refresh"
 AUTH_STUDIO_KEY = f"{SERVICE_API}/todo/studio-key"
 LOGIN_TIMEOUT_SECONDS = 300
 
-SKILL_VERSION = "0.5.1"
+SKILL_VERSION = "0.5.2"
 SKILL_NAME = "todo-video-editor"
 SKILL_SOURCE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_META_FILE = SKILL_SOURCE_DIR / ".source.json"
@@ -435,62 +436,6 @@ def studio_get(path, payload=None, key=None, timeout=30, _auth_retried=False):
         return None, str(e)
 
 
-def vtt_timestamp(seconds):
-    seconds = max(0.0, float(seconds))
-    h = int(seconds // 3600)
-    m = int(seconds % 3600 // 60)
-    s = seconds % 60
-    return f"{h:02d}:{m:02d}:{s:06.3f}"
-
-
-def words_to_vtt(words):
-    """One cue per sentence, with in-cue per-word timestamps.
-
-    OpenFilm expects this shape; one cue per word is wrong. Sentences are
-    split on Chinese and ASCII punctuation kept at the end of the cue.
-    """
-    rows = []
-    for w in words or []:
-        if not isinstance(w, dict):
-            continue
-        # The gateway emits per-word timing under "token"; older shapes use
-        # "text"/"word". Accept all three so VTT is never skipped on a field-name mismatch.
-        text = w.get("token") or w.get("text") or w.get("word") or ""
-        if not isinstance(text, str) or not text:
-            continue
-        start = w.get("start")
-        end = w.get("end")
-        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
-            duration = w.get("duration")
-            if isinstance(start, (int, float)) and isinstance(duration, (int, float)):
-                end = start + duration
-            else:
-                continue
-        rows.append((text.strip(), float(start), float(end)))
-    if not rows:
-        return None
-
-    lines = ["WEBVTT", ""]
-    current = []
-    for i, (word, start, end) in enumerate(rows):
-        current.append((word, start, end))
-        is_last = i == len(rows) - 1
-        boundary = bool(re.search(r"[。！？!?；;，,、\.]$", word)) or is_last
-        if not boundary:
-            continue
-        body = current[0][0]
-        for tok, st, _en in current[1:]:
-            body += f"<{vtt_timestamp(st)}>{tok}"
-        lines += [f"{vtt_timestamp(current[0][1])} --> {vtt_timestamp(current[-1][2])}", body, ""]
-        current = []
-    if current:
-        body = current[0][0]
-        for tok, st, _en in current[1:]:
-            body += f"<{vtt_timestamp(st)}>{tok}"
-        lines += [f"{vtt_timestamp(current[0][1])} --> {vtt_timestamp(current[-1][2])}", body, ""]
-    return "\n".join(lines) + "\n"
-
-
 def direct_generate(project, verb, options, deadline=900):
     """Generate media by calling the Studio Gateway directly.
 
@@ -559,13 +504,24 @@ def direct_generate(project, verb, options, deadline=900):
             continue
         print(f"saved {rel} ({dest.stat().st_size} bytes)")
         files.append(str(dest))
-        if verb == "tts" and str(dest).lower().endswith(".mp3"):
-            words = result.get("words") or []
-            vtt = words_to_vtt(words)
-            if vtt:
-                transcript = dest.with_suffix(".vtt")
-                transcript.write_text(vtt, encoding="utf-8")
-                print(f"saved {transcript.name} ({len(words)} words)")
+        if verb == "tts":
+            words = normalize_words(result.get("words") or [])
+            if words:
+                timing = dest.with_name(f"{dest.stem}.words.json")
+                payload = {
+                    "audio": str(dest),
+                    "voice": (options.get("input") or {}).get("voice") or "",
+                    "duration": real_duration(words, result.get("duration"), str(dest)),
+                    "words": words,
+                }
+                timing.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                                  encoding="utf-8")
+                print(f"saved {timing.name} ({len(words)} words)")
+                vtt = words_to_vtt(words)
+                if vtt:
+                    transcript = dest.with_suffix(".vtt")
+                    transcript.write_text(vtt, encoding="utf-8")
+                    print(f"saved {transcript.name} ({len(words)} words)")
     if not files:
         print(f"direct {verb}: nothing was saved")
         return 1

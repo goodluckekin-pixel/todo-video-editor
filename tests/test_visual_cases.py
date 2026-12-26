@@ -215,19 +215,22 @@ class ArtDirectionServiceTests(unittest.TestCase):
 
     def test_skill_main_chain_uses_backend_package(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        storyboard = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
-        decisions = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
-        options = skill.split("### 4.5 ")[1].split("### 4.6 ")[0]
-        delivery = skill.split("### 4.7 ")[1].split("## 5.")[0]
-        self.assertIn("art_direction index", storyboard)
-        self.assertIn("art_direction.py resolve", storyboard)
-        self.assertIn("一个来源主导", decisions)
-        self.assertIn("原生动画引擎", decisions)
-        self.assertIn("art_direction prepare <cardId>", options)
-        self.assertIn("授权上传指定镜头 HTML", delivery)
-        self.assertIn("已确认风格帧对照", delivery)
-        self.assertIn("节奏、信息密度随题材变化", decisions)
-        self.assertIn("art_direction validate <cardId>", delivery)
+        search = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
+        options = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
+        prepare = skill.split("### 4.6 ")[1].split("### 4.7 ")[0]
+        creation = skill.split("### 4.7 ")[1].split("### 4.8 ")[0]
+        review = skill.split("### 4.8 ")[1].split("## 5.")[0]
+        self.assertIn("art_direction index", search)
+        self.assertIn("art_direction.py resolve", search)
+        self.assertIn("内部筛选", options)
+        self.assertIn("art_direction prepare <cardId>", prepare)
+        self.assertIn("一个来源主导", creation)
+        self.assertIn("voice_timing.py", creation)
+        self.assertIn("节奏、信息密度随题材变化", creation)
+        self.assertIn("授权上传指定镜头 HTML", creation)
+        self.assertIn("art_direction validate <cardId>", creation)
+        self.assertNotIn("### 4.3 确认节点一：分镜文稿", skill)
+        self.assertNotIn("### 4.4 智能视觉决策", skill)
 
     def test_client_http_contract(self):
         import http.server
@@ -329,31 +332,35 @@ class SkillContractTests(unittest.TestCase):
     def test_skill_hooks_present_and_minimal(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for token in ("references/visual-cases.md", "references/art-direction-service.md",
-                      "一个来源主导", "创作自由",
+                      "一个来源主导", "创作自由", "调用原版 Skill，Todo 提供能力",
                       "主题、受众、难度或用途词", "是否需要提供 2～3 个音色试听",
-                      "直接由 AI", "### 4.4 智能视觉决策", "### 4.5 确认节点二：视觉风格选择",
-                      "### 4.6 确认节点三：音色试听", "### 4.7 正式制作与验收"):
+                      "直接由 AI", "### 4.4 确认节点：视觉风格选择",
+                      "### 4.5 音色试听", "### 4.7 原生引擎创作 + OpenFilm 适配",
+                      "### 4.8 抽帧验收", "### 4.9 Studio 预览交付"):
             self.assertIn(token, skill)
         self.assertNotIn("visual-cases/INDEX.json", skill)
         self.assertNotIn("style-grammars/INDEX.json", skill)
 
     def test_art_direction_and_delivery_contract(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        decisions = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
-        options = skill.split("### 4.5 ")[1].split("### 4.6 ")[0]
-        delivery = skill.split("### 4.7 ")[1].split("## 5.")[0]
-        self.assertIn("references/art-direction.md", decisions)
+        options = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
+        creation = skill.split("### 4.7 ")[1].split("### 4.8 ")[0]
+        review = skill.split("### 4.8 ")[1].split("## 5.")[0]
+        self.assertIn("references/art-direction.md", creation)
         self.assertIn("可跳过检索", skill)
         self.assertIn("内部筛选", options)
         self.assertIn("最多 5 个", options)
-        self.assertNotIn("2～3 个", options)
+        self.assertIn("不截断到 3 个", options)
         self.assertIn("跳过条件", options)
-        self.assertIn("落实风格", delivery)
+        self.assertIn("词级时间戳回填", creation)
+        self.assertIn("voice_timing.py", creation)
+        self.assertIn("声音与词级核对", review)
         guide = (SKILL / "references/art-direction.md").read_text(encoding="utf-8")
         self.assertIn("visual-cases.md", guide)
         cases = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
         self.assertIn("Explainer Video", cases)
         self.assertIn("TREATMENT.md", cases)
+        self.assertIn("voice_timing.py", cases)
         self.assertNotIn("即使已有基础实现也要查", skill)
 
     def test_reference_doc_contract(self):

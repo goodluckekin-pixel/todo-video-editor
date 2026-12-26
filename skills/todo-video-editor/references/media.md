@@ -58,7 +58,23 @@ python scripts/service.py get image --prompt "产品海报" --ratio 16:9 --out a
 python scripts/service.py get --project "C:/.../项目" tts --text "你好" --voice "multi_female_tuanzi_v3_uranus_bigtts"
 ```
 
-脚本直连固定服务的 Studio Gateway：POST `/studio/jobs` 提交作业（用 `client_request_id` 保证幂等），GET `/jobs/{id}?wait=1` 轮询，下载结果到项目的 `assets/`。TTS 还会把逐词结果整理成 OpenFilm 期望的 VTT（一句一个 cue、句内时间戳标记）。
+脚本直连固定服务的 Studio Gateway：POST `/studio/jobs` 提交作业（用 `client_request_id` 保证幂等），GET `/jobs/{id}?wait=1` 轮询，下载结果到项目的 `assets/`。TTS 还会同时落盘两份时序文件：
+
+- `<音频名>.vtt`：OpenFilm 期望的 VTT（一句一个 cue、句内时间戳标记）。
+- `<音频名>.words.json`：真实 `duration` 与逐词 `token` / `start` / `end`，供原版 Skill 按真实配音时长和词级锚点排镜头。
+
+### 把词级时间戳回填给原版 Skill
+
+原版三套 Skill 都以音频为时间基准，但它们不调用图度服务。生成正式配音后，用 `scripts/voice_timing.py` 把 `.words.json` 投影为对应原版格式：
+
+```bash
+python scripts/voice_timing.py "<项目>/assets/media/voice.words.json" \
+  --audio "<项目>/assets/media/voice.mp3" \
+  --engine <explainer-video|huashu-motion|lemo-opuscar> \
+  --project "<项目>" --card-id <cardId>
+```
+
+`explainer-video` 得到 `authoring/captions.json` + `captions.srt`；`huashu-motion` 得到 `authoring/assets/voice.words.json` 与 `scene.html` 中的 `<script id="om-cues">`（只注入词级数据，不注入 `<audio>` 元素）；`lemo-opuscar` 得到 `authoring/words.json` + `timing.json`（可用 `--line-ids` 按台词分组）。真实时长优先由 `ffprobe` 测量音频得到。
 
 不经过 OpenFilm 插件宿主，所以没有音色路由误判、静态 models 缺失或插件宿主被清理的问题。OpenFilm 仍负责把 `assets/` 里的素材接入工程、预览与渲染。
 

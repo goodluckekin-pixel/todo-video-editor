@@ -146,4 +146,4 @@ SOFTWARE.
 
 本 Skill 不分发案例截图参考与本地浏览页。早期版本的代表图来自 doorlessai/explainer-video 4.0.0 的 docs/cards 及对应 demo 的本地离线采样，原作者 Crazy Mei，MIT 授权见后端示例库 `visual-cases/LICENSE-explainer-video.txt`；现已全部下线，仅保留轻量检索索引、原版风格说明与关键实现代码。已标记第三方素材的案例只保留出处和说明。
 
-原生创作包另附各来源 LICENSE。Huashu 按模板复制所需 OFL 字体，保留 shared/OFL.txt 和 shared/LICENSES.md。授权边界见 authoring/THIRD_PARTY.md。
+原生创作包另附各来源 LICENSE。Huashu 按模板复制所需 OFL 字体，保留后端示例库 shared 目录中的 `OFL.txt` 与 `LICENSES.md`。授权边界见原生创作包自带的 `THIRD_PARTY.md`。

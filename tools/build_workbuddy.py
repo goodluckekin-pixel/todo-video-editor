@@ -284,6 +284,20 @@ def validate_compliance(folder, version):
     service = read(folder/"scripts/service.py")
     if "rc = cmd_login(force=True)" in service:
         raise ValueError("Market build must not auto sign in from doctor --fix")
+    check_asset_references(folder)
+
+
+def check_asset_references(folder):
+    """Paths written like package files must actually exist in the uploaded package."""
+    pattern = re.compile(r"(?<![A-Za-z0-9_./-])((?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_.-]+\.md)")
+    for file in sorted(folder.rglob("*.md")):
+        body = read(file)
+        body = re.sub(r"```.*?```", "", body, flags=re.S)
+        body = re.sub(r"`[^`]*`", "", body)
+        for target in pattern.findall(body):
+            if (file.parent / target).is_file() or (folder / target).is_file():
+                continue
+            raise ValueError(f"Missing referenced asset {target} in {file.relative_to(folder)}")
 
 
 def main():
