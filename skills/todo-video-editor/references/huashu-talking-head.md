@@ -1,6 +1,6 @@
 # 口播包装方法（源自 huashu-motion）
 
-来源：`alchaincyf/huashu-motion` 0.6.1 `skills/huashu-motion/references/talking-head.md`（MIT，原作者 alchaincyf / 花叔）。配套可运行案例见[口播包装与词级花字](../visual-cases/cases/huashu-talking-head/STYLE.md)。口播视频与音频按本机 OpenFilm 原生规范作为时间轴 clip 接入，本方法只负责包装层的设计、词级锚定与避让。
+来源：`alchaincyf/huashu-motion` 0.6.1 `skills/huashu-motion/references/talking-head.md`（MIT，原作者 alchaincyf / 花叔）。配套可运行案例 `huashu-talking-head`（口播包装与词级花字）位于后端示例库，经授权按 [美术指导服务](art-direction-service.md) 取完整指导包。口播视频与音频按本机 OpenFilm 原生规范作为时间轴 clip 接入，本方法只负责包装层的设计、词级锚定与避让。
 
 ## 一、先检查素材
 

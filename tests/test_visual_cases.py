@@ -1,139 +1,341 @@
-"""Offline regression tests for the bundled visual reference case library.
+"""Regression tests for the backend-hosted art-direction library and Skill client.
 
-No OpenFilm, network, login or media charges are involved. These tests verify
-the case library is complete, the unified index is parseable, scenario search
-works, and the SKILL.md retrieval hook is present without touching other flows.
+No OpenFilm, network, login or media charges are involved. The full example
+library lives in todo-product-studio/backend/art-direction-library; the Skill
+bundles no case files and reads an authenticated catalog cache instead.
 """
 import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "todo-video-editor"
-VISUAL = SKILL / "visual-cases"
-INDEX = VISUAL / "INDEX.json"
-CASES = VISUAL / "cases"
+LIB = ROOT.parent / "todo-product-studio" / "backend" / "art-direction-library"
+VISUAL = LIB / "visual-cases"
+STYLE_GRAMMARS = LIB / "style-grammars"
+sys.path.insert(0, str(ROOT / "tools"))
+from catalog_cache import backend_index  # noqa: E402
+
+GRAMMAR_KEYS = {"informationShape", "visualSyntax", "motionSyntax", "useWhen",
+                "avoidWhen", "antiPatterns", "minimalMechanism"}
+SCENE_LABELS = {
+    "知识讲解/科普教学", "口播配套", "产品发布/界面演示", "数据叙事/图表对比",
+    "商业拆解/行业分析", "纪实调查/新闻剪辑", "时间线/历史演变",
+    "机制拆解/原理剖面", "故事叙事/角色表演", "Showreel/片头",
+}
+DELIVERIES = {"口播出镜", "字幕静音可读", "音乐节拍驱动", "旁白驱动", "无解说纯画面"}
 
 
-def load_index():
-    return json.loads(INDEX.read_text(encoding="utf-8"))
+def load_index(relative):
+    return json.loads((LIB / relative).read_text(encoding="utf-8"))
 
 
-def search(index, keyword):
-    kw = keyword.lower()
-    hits = []
-    for case in index["cases"]:
-        blob = " ".join([
-            case.get("name", ""), case.get("description", ""),
-            " ".join(case.get("videoTypes", [])),
-            case.get("visualStyle", ""), case.get("animation", ""),
-            " ".join(case.get("techniques", [])),
-        ])
-        if kw in blob.lower():
-            hits.append(case["id"])
-    return hits
+class BackendLibraryTests(unittest.TestCase):
+    def test_skill_bundles_no_case_library(self):
+        for name in ("visual-cases", "style-grammars", "runtime", "explainer", "scripts/prepare-case.mjs"):
+            self.assertFalse((SKILL / name).exists(), name)
+        self.assertTrue((LIB / "tools/prepare-case.mjs").is_file())
 
-
-class VisualCaseTests(unittest.TestCase):
-    def test_index_parseable_and_fields(self):
-        data = load_index()
+    def test_case_index_and_demo_files_complete(self):
+        data = load_index("visual-cases/INDEX.json")
         self.assertEqual(data["schema"], "todo-video-editor.visual-cases/1")
         self.assertIn("doorlessai/explainer-video", data["source"])
         self.assertIn("alchaincyf/huashu-motion", data["source"])
         self.assertTrue(data["sourceLicense"].startswith("MIT"))
-        self.assertGreaterEqual(data["count"], 132)
+        self.assertEqual(data["count"], 145)
         self.assertEqual(len(data["cases"]), data["count"])
-        required = {
-            "id", "name", "description", "videoTypes", "visualStyle", "animation",
-            "techniques", "camera", "codePath", "demoPath", "openfilmFit",
-            "license", "thirdPartyAssets", "detailPath", "metaPath",
-        }
+        required = {"id", "name", "description", "videoTypes", "visualStyle", "animation",
+                    "techniques", "camera", "codePath", "demoPath", "openfilmFit",
+                    "license", "thirdPartyAssets", "detailPath", "metaPath",
+                    "scenes", "delivery"}
         for case in data["cases"]:
-            self.assertTrue(required.issubset(case), case.get("id"))
-            self.assertTrue(case["license"])
-            self.assertTrue(case["openfilmFit"])
+            with self.subTest(case=case["id"]):
+                self.assertTrue(required.issubset(case))
+                self.assertTrue(case["license"])
+                self.assertTrue(case["openfilmFit"])
+                self.assertNotIn("grammar", case)
+                self.assertTrue(case["scenes"] and set(case["scenes"]) <= SCENE_LABELS)
+                self.assertIn(case["delivery"], DELIVERIES)
+                base = VISUAL / "cases" / case["id"]
+                self.assertEqual((base / "STYLE.md").is_file(), not case["id"].startswith("huashu-"))
+                self.assertTrue((base / "style.json").is_file(), case["id"])
+                self.assertTrue((base / "demo" / "index.html").is_file(), case["id"])
+        self.assertEqual(len(list((VISUAL / "cases").glob("*/STYLE.md"))), 132)
+        self.assertFalse((VISUAL / "previews").exists())
+        self.assertFalse((VISUAL / "index.html").exists())
+        self.assertFalse((VISUAL / "build_gallery.py").exists())
 
-    def test_all_case_files_present(self):
-        data = load_index()
-        ids = set()
-        for case in data["cases"]:
-            cid = case["id"]
-            ids.add(cid)
-            base = CASES / cid
-            self.assertTrue((base / "STYLE.md").is_file(), cid)
-            self.assertTrue((base / "style.json").is_file(), cid)
-            self.assertTrue((base / "demo" / "index.html").is_file(), cid)
-            # detailPath/codePath are relative to the Skill root.
-            self.assertTrue((SKILL / case["detailPath"]).is_file(), cid)
-            self.assertTrue((SKILL / case["codePath"]).is_file(), cid)
-        self.assertEqual(len(ids), data["count"])
-        self.assertEqual(len(list(CASES.glob("*/STYLE.md"))), data["count"])
-
-    def test_license_files_present(self):
+    def test_style_grammar_library(self):
+        data = load_index("style-grammars/INDEX.json")
+        self.assertEqual(data["schema"], "todo-video-editor.style-grammars/1")
+        self.assertEqual(data["count"], 59)
+        self.assertEqual(len(data["cases"]), 59)
+        self.assertIn("LemoLab/lemo-opuscar", data["source"])
+        for row in data["cases"]:
+            with self.subTest(style=row["id"]):
+                self.assertEqual(row.get("kind", "style-grammar"), "style-grammar")
+                self.assertNotIn("grammar", row)
+                self.assertTrue(row["scenes"] and set(row["scenes"]) <= SCENE_LABELS)
+                self.assertIn(row.get("delivery"), DELIVERIES)
+                self.assertTrue(row.get("usesRaw"))
+                self.assertTrue((LIB / row["stylePath"]).is_file(), row["id"])
         self.assertTrue((VISUAL / "LICENSE-explainer-video.txt").is_file())
+        self.assertTrue((STYLE_GRAMMARS / "LICENSE-lemo-opuscar.txt").is_file())
+        style_dir = LIB / "style-grammars" / "styles"
+        self.assertFalse(list(style_dir.rglob("*.jpg")))
+        self.assertFalse(list(style_dir.rglob("*.mp4")))
+        self.assertFalse(list(style_dir.rglob("*.ttf")))
+        self.assertFalse(list(style_dir.rglob("demo")))
+
+    def test_runtime_references_resolve(self):
+        import re
+        data = load_index("visual-cases/INDEX.json")
+        refs = 0
+        for case in data["cases"]:
+            page = LIB / case["codePath"]
+            src = page.read_text(encoding="utf-8")
+            for rel in re.findall(r'(?:src|href)="([^"]*shared/[^"#?]+)"', src):
+                target = (page.parent / rel).resolve()
+                self.assertTrue(target.is_file(), f"{case['id']}: {rel}")
+                refs += 1
+        self.assertGreaterEqual(refs, 100)
+
+    def test_backend_index_shape(self):
+        idx = backend_index()
+        self.assertEqual(idx["count"], 204)
+        self.assertEqual(len(idx["cards"]), 204)
+        self.assertEqual(len(idx["scenes"]), 10)
+        self.assertEqual(len(idx["deliveries"]), 5)
+        self.assertTrue(idx["categories"])
+        for card in idx["cards"]:
+            self.assertTrue(card.get("source") and card.get("sourcePath"))
+            for rewritten in ("demoPath", "stylePath", "codePath", "grammar", "description"):
+                self.assertNotIn(rewritten, card)
+        brief = backend_index(brief=True)
+        self.assertEqual(brief["count"], 204)
+        self.assertEqual(brief["cards"], idx["cards"])
+
+    def test_license_attribution(self):
         notice = (SKILL / "NOTICE.md").read_text(encoding="utf-8")
-        self.assertIn("explainer-video", notice)
-        self.assertIn("Crazy Mei", notice)
-        self.assertIn("huashu-motion", notice)
-        self.assertIn("MIT License", notice)
+        for token in ("OpenFilm", "explainer-video", "Crazy Mei", "huashu-motion",
+                      "lemo-opuscar", "LemoLab", "MIT License", "后端示例库"):
+            self.assertIn(token, notice)
+        for copyright_line in ("Copyright (c) 2026 Crazy Mei (@CrazyKaomei / github.com/kaomei)",
+                               "Copyright (c) 2026 Huashu",
+                               "Copyright (c) 2026 LemoLab"):
+            self.assertIn(copyright_line, notice)
+        self.assertTrue((LIB / "visual-cases/shared/THREE-LICENSE.txt").is_file())
+        self.assertTrue((LIB / "native/huashu-motion/fonts/OFL.txt").is_file())
+        self.assertTrue((LIB / "native/huashu-motion/fonts/LICENSES.md").is_file())
+        self.assertNotIn("[完整许可](visual-cases/", notice)
 
-    def test_scenario_search_hits(self):
-        data = load_index()
-        scenarios = {
-            "二维科普动画": "算法",
-            "三维机械原理": "机械",
-            "火柴人趣味": "火柴人",
-            "历史地图解说": "地图",
-            "产品展示": "产品",
-        }
-        for label, kw in scenarios.items():
-            hits = search(data, kw)
-            self.assertTrue(hits, f"no case matched scenario {label} ({kw})")
 
-    def test_no_match_falls_back(self):
-        # "烹饪菜谱" has no dedicated case: the library must not force a wrong match.
-        self.assertEqual(search(load_index(), "烹饪菜谱"), [])
+class CatalogCacheSearchTests(unittest.TestCase):
+    """search_cases.py reads only the cached backend catalog JSON."""
 
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.cache = Path(cls.tmp.name) / "art-direction-index.json"
+        cls.cache.write_text(json.dumps(backend_index(), ensure_ascii=False, separators=(",", ":")),
+                             encoding="utf-8")
+        cls.env = dict(os.environ, ART_DIRECTION_INDEX=str(cls.cache))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def run_search(self, *args):
+        out = subprocess.check_output(
+            [sys.executable, "-X", "utf8", "-B", "scripts/search_cases.py", *args],
+            cwd=SKILL, env=self.env,
+        )
+        return json.loads(out)
+
+    def test_route_filter(self):
+        for engine, card in [("lemo-opuscar", "lemo-swiss-motion"),
+                             ("huashu-motion", "huashu-math-3b1b"),
+                             ("explainer-video", "bazbattles-war-parchment")]:
+            hits = self.run_search(card, "--engine", engine)
+            self.assertEqual(hits[0]["id"], card)
+            self.assertTrue(all(h["engine"] == engine for h in hits))
+        self.assertEqual(self.run_search("3Blue1Brown", "二分查找")[0]["id"], "huashu-math-3b1b")
+
+    def test_scenario_and_grammar_search(self):
+        hits = self.run_search("科普", "跨洋通信", "海底光缆", "--limit", "5")
+        self.assertTrue(hits)
+        self.assertEqual(hits[0]["id"], "3d-globe-network")
+        self.assertNotIn("grammar", hits[0])
+        self.assertTrue(all("artDirection" in h and "_score" not in h for h in hits))
+        self.assertTrue(all(not any(k in h for k in ("cover", "sheet", "code", "stylePath")) for h in hits))
+
+        huashu = self.run_search("动态文字", "清单")
+        self.assertEqual(huashu[0]["id"], "huashu-kinetic-type")
+
+        styles = self.run_search("瑞士", "网格", "排版", "--facet", "style")
+        self.assertEqual(styles[0]["id"], "lemo-swiss-motion")
+        self.assertEqual(styles[0]["kind"], "style-grammar")
+
+    def test_scene_and_delivery_tags(self):
+        hits = self.run_search("--scene", "口播", "--limit", "5")
+        self.assertTrue(hits)
+        self.assertTrue(all("口播配套" in h["scenes"] for h in hits))
+        self.assertTrue(any(h["id"] == "huashu-talking-head" for h in hits))
+
+    def test_missing_cache_error(self):
+        env = dict(os.environ, ART_DIRECTION_INDEX=str(Path(self.tmp.name) / "missing.json"))
+        proc = subprocess.run([sys.executable, "-X", "utf8", "-B", "scripts/search_cases.py", "科普"],
+                              cwd=SKILL, env=env, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("art_direction.py index", proc.stderr)
+
+
+class ArtDirectionServiceTests(unittest.TestCase):
+    """Authenticated Skill-side client for the backend art-direction service."""
+
+    def test_client_and_guide_present(self):
+        client = (SKILL / "scripts/art_direction.py").read_text(encoding="utf-8")
+        self.assertIn("Authorization", client)
+        self.assertIn('"Authorization": "Bearer " + token', client)
+        self.assertIn("ART_DIRECTION_TOKEN", client)
+        self.assertIn("ART_DIRECTION_INDEX", client)
+        self.assertIn("def cmd_index", client)
+        self.assertIn("art_direction", (SKILL / "scripts/python.mjs").read_text(encoding="utf-8"))
+        guide = (SKILL / "references/art-direction-service.md").read_text(encoding="utf-8")
+        for token in ("服务提供方", "用途", "授权方式", "费用与额度", "主要限制",
+                      "api.chutuhao.com", "ART_DIRECTION_API", "ART_DIRECTION_TOKEN",
+                      "Bearer", "ART_DIRECTION_INDEX", "index", "package", "validate", "离线降级"):
+            self.assertIn(token, guide)
+        self.assertIn("references/art-direction-service.md", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_skill_main_chain_uses_backend_package(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        storyboard = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
+        decisions = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
+        options = skill.split("### 4.5 ")[1].split("### 4.6 ")[0]
+        delivery = skill.split("### 4.7 ")[1].split("## 5.")[0]
+        self.assertIn("art_direction index", storyboard)
+        self.assertIn("art_direction.py resolve", storyboard)
+        self.assertIn("一个来源主导", decisions)
+        self.assertIn("原生动画引擎", decisions)
+        self.assertIn("art_direction prepare <cardId>", options)
+        self.assertIn("授权上传指定镜头 HTML", delivery)
+        self.assertIn("已确认风格帧对照", delivery)
+        self.assertIn("节奏、信息密度随题材变化", decisions)
+        self.assertIn("art_direction validate <cardId>", delivery)
+
+    def test_client_http_contract(self):
+        import http.server
+        import threading
+
+        seen_headers = []
+        index_payload = backend_index()
+        token = "test-only-token-value-for-local-mock"
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def _send(self, code, payload):
+                body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _authorized(self):
+                seen_headers.append(self.headers.get("Authorization", ""))
+                if self.headers.get("Authorization") != "Bearer " + token:
+                    self._send(401, {"ok": False, "error": {"code": "auth.unauthorized", "message": "unauthorized"}})
+                    return False
+                return True
+
+            def do_GET(self):
+                if not self._authorized():
+                    return
+                if self.path.startswith("/index"):
+                    self._send(200, {"ok": True, "data": {"index": index_payload}})
+                elif self.path == "/catalog":
+                    self._send(200, {"ok": True, "data": {"catalog": {"total": 204}}})
+                elif self.path.startswith("/resolve"):
+                    self._send(200, {"ok": True, "data": {"count": 1, "candidates": [{"cardId": "huashu-talking-head"}]}})
+                elif self.path.endswith("/nope"):
+                    self._send(404, {"ok": False, "error": {"code": "art_direction.card_not_found", "message": "not found"}})
+                elif self.path.startswith("/packages/"):
+                    self._send(200, {"ok": True, "data": {"package": {"spec": {"cardId": "huashu-talking-head"},
+                                                                      "editPolicy": {"mustKeep": ["风格"]}}}})
+                else:
+                    self._send(404, {"ok": False, "error": {"code": "art_direction.card_not_found", "message": "not found"}})
+
+            def do_POST(self):
+                if not self._authorized():
+                    return
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                self._send(200, {"ok": True, "data": {"report": {"passed": bool(payload.get("cardId")), "issues": []}}})
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        client = str(SKILL / "scripts/art_direction.py")
+        env = dict(os.environ, ART_DIRECTION_API=f"http://127.0.0.1:{server.server_port}",
+                   ART_DIRECTION_TOKEN=token)
+        no_token_env = {k: v for k, v in env.items() if k != "ART_DIRECTION_TOKEN"}
+        no_token_env["OPENFILM_HOME"] = str(Path(tempfile.mkdtemp(prefix="no-creds-")))
+        try:
+            def run(*args, custom_env=None):
+                out = subprocess.check_output([sys.executable, "-X", "utf8", "-B", client, *args],
+                                              env=custom_env or env)
+                return json.loads(out)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                cache = Path(tmp) / "index.json"
+                idx = run("index", "--out", str(cache))
+                self.assertEqual(idx["count"], 204)
+                cached = json.loads(cache.read_text(encoding="utf-8"))
+                self.assertEqual(cached["count"], 204)
+                self.assertEqual(len(cached["cards"]), 204)
+            self.assertEqual(run("catalog")["catalog"]["total"], 204)
+            self.assertEqual(run("resolve", "--scene", "口播", "--limit", "5")["candidates"][0]["cardId"],
+                             "huashu-talking-head")
+            self.assertEqual(run("package", "huashu-talking-head")["package"]["spec"]["cardId"],
+                             "huashu-talking-head")
+            validated = subprocess.run([sys.executable, "-X", "utf8", "-B", client,
+                                        "validate", "huashu-talking-head", "--file", "-"],
+                                       env=env, input="window.seekTo = (t) => {};",
+                                       capture_output=True, text=True, check=True)
+            self.assertTrue(json.loads(validated.stdout)["report"]["passed"])
+            self.assertTrue(all(h == "Bearer " + token for h in seen_headers))
+            missing = subprocess.run([sys.executable, "-X", "utf8", "-B", client, "package", "nope"],
+                                     env=env, capture_output=True, text=True)
+            self.assertEqual(missing.returncode, 2)
+            self.assertIn("art_direction.card_not_found", missing.stderr)
+            unauthorized = subprocess.run([sys.executable, "-X", "utf8", "-B", client, "catalog"],
+                                          env=no_token_env, capture_output=True, text=True)
+            self.assertEqual(unauthorized.returncode, 2)
+            self.assertIn("service.py login", unauthorized.stderr)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+
+class SkillContractTests(unittest.TestCase):
     def test_skill_hooks_present_and_minimal(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("references/visual-cases.md", skill)
-        self.assertIn("visual-cases/INDEX.json", skill)
-        self.assertIn("按需参考案例", skill)
-        self.assertIn("学其方法、复用其技术", skill)
-        self.assertIn("主题、受众、难度或用途词", skill)
-        self.assertIn("是否需要提供 2～3 个音色试听", skill)
-        self.assertIn("直接由 AI", skill)
-        # Confirmation node structure and priority are unchanged.
-        self.assertIn("### 4.4 智能视觉决策", skill)
-        self.assertIn("### 4.5 确认节点二：视觉风格选择", skill)
-        self.assertIn("### 4.6 确认节点三：音色试听", skill)
-        self.assertIn("### 4.7 正式制作与验收", skill)
-
-    def test_animation_reference_entry_points(self):
-        guide = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
-        cases = {item["id"]: item for item in load_index()["cases"]}
-        for name, functions in {
-            "rise-fall-map-essay": ("arm", "head", "offer"),
-            "nation-animated-chronicle": ("puppet", "court"),
-            "fern-3d-crime-room": ("walk",),
-        }.items():
-            with self.subTest(case=name):
-                row = next(line for line in guide.splitlines() if f"`{name}`" in line)
-                code = (SKILL / cases[name]["codePath"]).read_text(encoding="utf-8")
-                for fn in functions:
-                    self.assertIn(f"`{fn}`", row)
-                    self.assertIn(f"function {fn}(", code)
-
-    def test_character_guide_and_motion_review(self):
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        path = "references/character-animation.md"
-        self.assertIn(path, skill)
-        self.assertTrue((SKILL / path).is_file())
-        self.assertLess(skill.index("独立构思", skill.index("### 4.4")),
-                        skill.index("visual-cases/INDEX.json"))
-        self.assertIn("动作复核", skill)
-        guide = (SKILL / "references/preview.md").read_text(encoding="utf-8")
-        self.assertIn("重点动作与表演复核", guide)
+        for token in ("references/visual-cases.md", "references/art-direction-service.md",
+                      "一个来源主导", "创作自由",
+                      "主题、受众、难度或用途词", "是否需要提供 2～3 个音色试听",
+                      "直接由 AI", "### 4.4 智能视觉决策", "### 4.5 确认节点二：视觉风格选择",
+                      "### 4.6 确认节点三：音色试听", "### 4.7 正式制作与验收"):
+            self.assertIn(token, skill)
+        self.assertNotIn("visual-cases/INDEX.json", skill)
+        self.assertNotIn("style-grammars/INDEX.json", skill)
 
     def test_art_direction_and_delivery_contract(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
@@ -141,62 +343,41 @@ class VisualCaseTests(unittest.TestCase):
         options = skill.split("### 4.5 ")[1].split("### 4.6 ")[0]
         delivery = skill.split("### 4.7 ")[1].split("## 5.")[0]
         self.assertIn("references/art-direction.md", decisions)
-        self.assertIn("可跳过检索", decisions)
+        self.assertIn("可跳过检索", skill)
         self.assertIn("内部筛选", options)
-        self.assertIn("2～3 个", options)
+        self.assertIn("最多 5 个", options)
+        self.assertNotIn("2～3 个", options)
         self.assertIn("跳过条件", options)
         self.assertIn("落实风格", delivery)
         guide = (SKILL / "references/art-direction.md").read_text(encoding="utf-8")
         self.assertIn("visual-cases.md", guide)
         cases = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
-        self.assertIn("### 审美启发", cases)
-        self.assertIn("### 技术学习", cases)
+        self.assertIn("Explainer Video", cases)
+        self.assertIn("TREATMENT.md", cases)
         self.assertNotIn("即使已有基础实现也要查", skill)
 
     def test_reference_doc_contract(self):
         doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
-        for token in ("INDEX.json", "禁止全量加载", "frame(t)",
-                      "preserveDrawingBuffer", "HUD", "安全区", "没有合适案例",
-                      "学其方法，复用其技术", "demo/index.html"):
+        for token in ("art_direction.py index",  "frame(t)",
+                      "preserveDrawingBuffer", "HUD", "安全区", "没有合适候选",
+                      "scene.html", "template.json"):
             self.assertIn(token, doc)
+        self.assertNotIn("facets.json", doc)
+        self.assertNotIn("## 扩展案例库", doc)
+        # Every relative markdown link in the bundled skill resolves.
+        for md in (SKILL / "references").glob("*.md"):
+            for rel in re.findall(r"\]\((?!https?://)([^)#]+)", md.read_text(encoding="utf-8")):
+                self.assertTrue((md.parent / rel).exists(), f"{md.name}: {rel}")
 
-    def test_local_gallery_present_and_complete(self):
-        # Local gallery must ship with the skill and stay self-contained so it
-        # opens over file:// with no server and no network.
-        self.assertTrue((VISUAL / "build_gallery.py").is_file())
-        html_path = VISUAL / "index.html"
-        self.assertTrue(html_path.is_file())
-        html = html_path.read_text(encoding="utf-8")
-        self.assertNotIn("__DATA__", html)  # generator placeholder must be rendered
-        self.assertIn("const DATA", html)
-        skill_doc = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("可点击的预览卡片", skill_doc)
-        self.assertIn("对话里点不开", skill_doc)
-        self.assertIn("可点击的预览卡片", (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8"))
-        # Detail modal carries a copyable usage prompt driven by case id/name + ratio + topic.
-        for token in ('id="topic"', 'id="copyPrompt"', 'id="promptText"',
-                      "复制提示词", "用 explainer-video 的", "风格做一支"):
-            self.assertIn(token, html)
-
-        # Embedded data must cover every case and only reference previews that exist.
-        import re
-        m = re.search(r"const DATA\s*=\s*(\{.*?\});\s*\n", html, re.S)
-        self.assertIsNotNone(m, "embedded DATA not found")
-        data = json.loads(m.group(1))
-        index = load_index()
-        self.assertEqual(data["count"], index["count"])
-        self.assertEqual(len(data["cases"]), index["count"])
-        self.assertIn("MIT", data["license"])
-        self.assertEqual(len(data["stations"]), 8)
-        by_id = {c["id"]: c for c in data["cases"]}
-        self.assertEqual(set(by_id), {c["id"] for c in index["cases"]})
-        for c in data["cases"]:
-            if c["preview"]:
-                assertTrue = (VISUAL / "previews" / f"{c['id']}.webp").is_file()
-                self.assertTrue(assertTrue, f"missing preview for {c['id']}")
-            if c["sheet"]:
-                self.assertTrue((VISUAL / "previews" / f"{c['id']}.sheet.webp").is_file(),
-                                f"missing sheet for {c['id']}")
+    def test_native_routing_and_timing(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        guide = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
+        for token in ["explainer-video", "huashu-motion", "lemo-opuscar", "resolveScene",
+                      "clip-spec", "TREATMENT.md", "window.render(t)", "许可"]:
+            self.assertIn(token, guide)
+        for rule in ["五种破法", "1.5s", "禁止创造库外风格"]:
+            self.assertNotIn(rule, text)
+        self.assertIn("连续区间", guide)
 
 
 if __name__ == "__main__":

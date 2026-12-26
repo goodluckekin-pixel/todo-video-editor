@@ -1,12 +1,20 @@
-"""Offline, evidence-based retrieval of local animation references."""
+"""Offline retrieval over the cached backend art-direction catalog.
+
+First fetch the full catalog JSON with `python scripts/art_direction.py index`
+(requires Todo Studio authorization). This script then reads the local cache
+only: no network, no credentials, no bundled example library.
+"""
 import argparse
+from native_engines import ENGINES, engine_for
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VISUAL = ROOT / "visual-cases"
-FACETS = VISUAL / "facets.json"
+INDEX_FILE = Path(os.environ.get("ART_DIRECTION_INDEX",
+                                 str(Path.home() / ".openfilm" / "art-direction-index.json")))
 # Keywords give candidates, not assertions about production quality.
 RULES = {
     "art": {
@@ -19,8 +27,12 @@ RULES = {
         "排版 动态文字": r"排版|typograph|kinetic type|字效|花字|名牌|口播|talking.?head",
         "古代 历史 地图": r"古代|历史|地图|chronicle|mapboard|parchment",
         "极简 留白": r"极简|minimal|negative space",
-        "角色 人物": r"角色|人物|火柴人|stickman|character|puppet",
+        "角色 人物": r"角色|人物|火柴人|stickman|character|puppet|speaker|讲述者",
         "图表 数据 信息图": r"图表|chart|candlestick|K\s?线|柱状|折线|数据图|stat.chart",
+        "发布会 界面 截图": r"发布会|keynote|界面|截图|ui.space|产品演示",
+        "黑板 数学 推导": r"黑板|粉笔|chalk|推导|公式|3b1b|manim",
+        "白板 手绘 流程": r"白板|马克笔|whiteboard|手绘|边讲边画",
+        "剪报 拼贴 桌面": r"剪报|拼贴|vox|collage desk|桌面",
     },
     "expression": {
         "比较 对比 反差": r"比较|对照|对比|双线|before.after|split.screen|\bvs\b",
@@ -35,149 +47,230 @@ RULES = {
         "口播 逐字 词级": r"口播|talking.?head|逐字|词级|word.level|花字|名牌",
         "展示 快切 画风": r"showreel|快切|蒙太奇|montage|串烧|画风|艺术史",
     },
-    "tech": {
-        "眨眼 眼神 表情": r"\b(blink|glance|gaze|eyelid|pupil)\w*\b",
-        "肩膀 手臂 伸手 肘 关节": r"\b(shoulder|elbow|wrist|armIK|twoBone|forearm)\w*\b",
-        "步态 行走 跑步 奔跑 支撑脚": r"\b(footfall|footstep|gait|walkCycle|runCycle|footIK|walk|runPose|runningPose)\s*\(",
-        "膝盖 腿部": r"\b(knee|ankle|thigh)\w*\b",
-        "惯性 弹性 回弹": r"\b(spring|bounce|damp|overshoot)\w*\s*\(",
-        "碰撞 重力": r"\b(collision|gravity|restitution|collide)\w*\b",
-        "披风 布料 次级运动": r"\b(cape|cloth|fabric|drape|scarf)\w*\b",
-        "镜头 运镜 视差": r"\b(parallax|cameraPath|cameraMove|lookAt|flyThrough)\w*\b",
-        "粒子 烟雾": r"\b(particle|smoke|dust)\w*\b",
-        "着色器 Shader": r"ShaderMaterial|fragmentShader|gl_FragColor",
-    },
+}
+
+SCENE_LABELS = (
+    "知识讲解/科普教学", "口播配套", "产品发布/界面演示", "数据叙事/图表对比",
+    "商业拆解/行业分析", "纪实调查/新闻剪辑", "时间线/历史演变",
+    "机制拆解/原理剖面", "故事叙事/角色表演", "Showreel/片头",
+)
+SCENE_ALIASES = {
+    "口播": "口播配套", "知识讲解": "知识讲解/科普教学", "讲解": "知识讲解/科普教学",
+    "科普": "知识讲解/科普教学", "教学": "知识讲解/科普教学",
+    "发布会": "产品发布/界面演示", "产品": "产品发布/界面演示", "界面": "产品发布/界面演示",
+    "数据": "数据叙事/图表对比", "图表": "数据叙事/图表对比",
+    "商业": "商业拆解/行业分析", "财经": "商业拆解/行业分析",
+    "调查": "纪实调查/新闻剪辑", "新闻": "纪实调查/新闻剪辑",
+    "历史": "时间线/历史演变", "时间线": "时间线/历史演变",
+    "机制": "机制拆解/原理剖面", "原理": "机制拆解/原理剖面",
+    "故事": "故事叙事/角色表演", "角色": "故事叙事/角色表演",
+    "片头": "Showreel/片头", "showreel": "Showreel/片头", "Showreel": "Showreel/片头",
 }
 
 
-def build():
-    result = []
-    for item in json.loads((VISUAL / "INDEX.json").read_text(encoding="utf-8"))["cases"]:
-        text = " ".join(str(item.get(k, "")) for k in
-                        ("id", "name", "description", "visualStyle", "techniques", "camera", "animation"))
-        code = (ROOT / item["codePath"]).read_text(encoding="utf-8")
-        row = {"id": item["id"], "name": item["name"], "description": item["description"]}
-        # Retain line numbers but don't match English words in comment lines.
-        code = re.sub(r"(?m)^\s*//[^\n]*", lambda m: "\n"*m.group().count("\n"), code)
-        for kind, rules in RULES.items():
-            hits = {}
-            for tag, pattern in rules.items():
-                evidence = re.search(pattern, code if kind == "tech" else text, re.I)
-                if not evidence:
-                    continue
-                cue = evidence.group().strip()
-                if kind == "tech":
-                    cue += " L" + str(code.count("\n", 0, evidence.start()) + 1)
-                hits[tag] = cue
-            row[kind] = hits
-        result.append(row)
-    FACETS.write_text(json.dumps(result, ensure_ascii=False, indent=1)+"\n", encoding="utf-8")
+def parse_scenes(value):
+    if not value:
+        return set()
+    wanted = set()
+    for raw in re.split(r"[,，]+", value.strip()):
+        key = raw.strip()
+        if not key:
+            continue
+        matched = next((label for label in SCENE_LABELS if key in label), None)
+        wanted.add(matched or SCENE_ALIASES.get(key, key))
+    return wanted
 
 
-def search(query, facet="all", limit=3):
+def load_catalog():
+    """Read the cached backend catalog; return (case_cards, style_cards)."""
+    if not INDEX_FILE.is_file():
+        raise SystemExit(
+            f"未找到示例目录缓存 {INDEX_FILE}；"
+            "请先运行 `python scripts/art_direction.py index` 获取授权目录 JSON。"
+        )
+    try:
+        data = json.loads(INDEX_FILE.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise SystemExit(f"示例目录缓存损坏，请重新运行 `python scripts/art_direction.py index`：{exc}")
+    cards = data.get("cards", [])
+    cases = [c for c in cards if c.get("kind", "case") == "case"]
+    styles = [c for c in cards if c.get("kind") == "style-grammar"]
+    return cases, styles
+
+
+def cues_for(card, facet):
+    text = " ".join(str(card.get(k, "")) for k in ("name", "nameEn", "category", "delivery"))
+    text += " " + " ".join(card.get("uses") or []) + " " + " ".join(card.get("scenes") or [])
+    out = {}
+    for kind, rules in RULES.items():
+        if facet not in ("all", kind):
+            continue
+        for tag, pattern in rules.items():
+            match = re.search(pattern, text, re.I)
+            if match:
+                out[tag] = match.group().strip()
+    return out
+
+
+def search(query, facet="all", limit=5, scene=None, engine=None):
+    wanted = parse_scenes(scene)
     terms = {t.lower() for t in re.split(r"[\s，,、]+", query.strip()) if t}
-    # Match unsegmented Chinese phrases against short catalogue fields.
-    genres = set()
-    catalogue = {}
+    genres = set(re.findall("科普|教程|教学|纪录片|广告|宣传片|剧情|访谈|测评|解说", query))
+    terms -= genres
+    topics = re.sub(r"做一个|介绍一下|一条|如何|跨越|到达|另一个国家|一分钟以内", " ", query)
+    for genre in genres:
+        topics = topics.replace(genre, " ")
     phrases = set()
-    if facet == "all":
-        items = json.loads((VISUAL / "INDEX.json").read_text(encoding="utf-8"))["cases"]
-        catalogue = {item["id"]: item for item in items}
-        genres = set(re.findall("科普|教程|教学|纪录片|广告|宣传片|剧情|访谈|测评|解说", query))
-        terms -= genres
-        topics = re.sub(r"做一个|介绍一下|一条|如何|跨越|到达|另一个国家|一分钟以内", " ", query)
-        for genre in genres:
-            topics = topics.replace(genre, " ")
-        for word in re.findall(r"[一-鿿]{2,}", topics):
-            for n in (2, 3, 4):
-                phrases.update(word[i:i+n] for i in range(len(word)-n+1))
-        phrases -= set("做一 一个 一条 关于 视频 科普 动画 分钟 如何 到达 什么 为什么 介绍 制作 生成 以内 画面 风格".split())
-        # Phrases crossing particle characters are noise, e.g. "的视" from "的视频".
-        phrases = {p for p in phrases if not (set(p) & set("的了吗呢吧啊"))}
-        # Expand concepts, never pin an example ID or imply a technical match.
-        for pattern, related in (
-            (r"跨洋|跨越大洋|跨海|海底光缆|海底电缆", "海缆 光缆 跨洋"),
-            (r"微信|消息传输|信息传输", "通信 信号"),
-            (r"二分查找|折半查找|二分搜索", "算法 搜索"),
-            (r"纸飞机", "飞行"),
-        ):
-            if re.search(pattern, query):
-                phrases.update(related.split())
+    for word in re.findall(r"[一-鿿]{2,}", topics):
+        for n in (2, 3, 4):
+            phrases.update(word[i:i+n] for i in range(len(word)-n+1))
+    phrases -= set("做一 一个 一条 关于 视频 科普 动画 分钟 如何 到达 什么 为什么 介绍 制作 生成 以内 画面 风格".split())
+    phrases = {p for p in phrases if not (set(p) & set("的了吗呢吧啊"))}
+    for pattern, related in (
+        (r"跨洋|跨越大洋|跨海|海底光缆|海底电缆", "海缆 光缆 跨洋"),
+        (r"微信|消息传输|信息传输", "通信 信号"),
+        (r"二分查找|折半查找|二分搜索", "算法 搜索"),
+        (r"纸飞机", "飞行"),
+    ):
+        if re.search(pattern, query):
+            phrases.update(related.split())
+
+    if facet == "style" or engine == "lemo-opuscar" or (not engine and query.startswith("lemo-")):
+        if engine and engine != "lemo-opuscar":
+            return []
+        return search_styles(query, terms, phrases, limit, wanted=wanted)
+
     found = []
-    for row in json.loads(FACETS.read_text(encoding="utf-8")):
-        name = row["id"]
-        cues = {k: v for kind in RULES if facet in ("all", kind) for k, v in row[kind].items()}
+    for card in load_catalog()[0]:
+        cid = card.get("cardId", "")
+        if engine and engine_for(cid) != engine:
+            continue
+        cues = cues_for(card, facet)
         score = 0
         matches = {}
         for t in sorted(terms):
-            matching = {k: v for k, v in cues.items() if t in (k+" "+v).lower()}
+            matching = {k: v for k, v in cues.items() if t in (k + " " + v).lower()}
             matches.update(matching)
-            if t == name:
+            if t == cid:
                 score += 100
             elif matching:
                 score += 5
-            elif facet == "all" and t in (name+" "+row["description"]+row["name"]).lower():
+            elif facet == "all" and t in (cid + " " + card.get("name", "") + " " + card.get("nameEn", "")).lower():
                 score += 2
+        title = card.get("name", "") + " " + card.get("nameEn", "")
+        uses = " ".join(card.get("uses") or [])
+        extra = " ".join((card.get("nameEn", ""), card.get("category", ""),
+                          uses)).lower()
         if facet == "all":
-            item = catalogue[name]
-            title = row["name"]+" "+row["description"]
-            uses = " ".join(item.get("videoTypes", []))
-            extra = " ".join((item.get("nameEn", ""), item.get("visualStyle", ""),
-                              item.get("animation", ""), uses)).lower()
-            # Genre is weak evidence: a specific scene should outrank a category alone.
-            category = item.get("station", "")
-            tags = sorted(g for g in genres if g in title or g in uses or g in category)
+            tags = sorted(g for g in genres if g in title or g in uses or g in card.get("category", ""))
             if tags:
                 matches["用途标签"] = " ".join(tags)
-                score += 1 + int(any(g in row["name"] for g in tags))
-            hits = {t for t in terms if t in extra or t in category}
-            # Prefer longer matches and avoid counting nested fragments twice.
+                score += 1 + int(any(g in card.get("name", "") for g in tags))
+            hits = {t for t in terms if t in extra or t in card.get("category", "")}
             clues = []
             for phrase in sorted(phrases, key=lambda x: (-len(x), x)):
                 if phrase in title or phrase in uses:
                     if not any(phrase in longer for longer in clues):
                         clues.append(phrase)
             if hits or clues:
-                matches["题材线索"] = " ".join(dict.fromkeys(sorted(hits)+clues[:5]))
-                score += min(24, 4*len(hits)+sum(len(c)+(c in title) for c in clues))
-        # Source-audited entry points take priority over keyword clues.
-        for cid, keywords, cue in (
-            ("fern-3d-crime-room", "步态 行走 跑步 奔跑 支撑脚 膝盖", "walk: 行走支撑与摆动腿，非完整跑步"),
-            ("rise-fall-map-essay", "肩膀 肘 手臂 伸手 关节 点头", "arm / offer: 肩肘分段与点头"),
-            ("nation-animated-chronicle", "眨眼 眼神 表情 反应", "puppet: 眼神与身体反应"),
-        ):
-            if name == cid and facet in ("tech", "all") and terms.intersection(keywords.split()):
-                matches["已核入口"] = cue
-                score += 12
+                matches["题材线索"] = " ".join(dict.fromkeys(sorted(hits) + clues[:5]))
+                score += min(24, 4*len(hits) + sum(len(c) + (c in title) for c in clues))
+            if wanted:
+                tagged = set(card.get("scenes", [])) & wanted
+                if not tagged:
+                    continue
+                matches["场景标签"] = " ".join(sorted(tagged))
+                score += 20
+        if cid == "huashu-math-3b1b" and facet == "all" and re.search("3b1b|3blue1brown|数学推导|黑板推导", query, re.I):
+            score += 40
+            matches["指定风格"] = "数学推导"
         if not score:
             continue
-        folder = VISUAL / "previews"
-        info = folder / (name+".json")
-        meta = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}
-        base = VISUAL / "cases" / name
-        entry = {"id": name, "name": row["name"], "description": row["description"], "clues": matches,
-                 "style": str(base/"STYLE.md"), "code": str(base/"demo/index.html")}
-        for key, ext in (("cover", ".webp"), ("sheet", ".sheet.webp")):
-            path = folder / (name+ext)
-            if path.is_file() and (meta.get("cover") if key == "cover" else meta.get("status") == "sampled"):
-                entry[key] = str(path)
-        if "sheet" in entry:
-            entry["seconds"] = meta["frames"]
-        found.append((score, "sheet" in entry, len(matches), entry))
-    return [v[-1] for v in sorted(found, key=lambda v: v[:3], reverse=True)[:limit]]
+        entry = {
+            "id": cid, "kind": "case", "name": card.get("name", ""),
+            "clues": matches, "scenes": card.get("scenes", []),
+            "delivery": card.get("delivery", ""),
+            "engine": card.get("source") or engine_for(cid),
+            "sourcePath": card.get("sourcePath", ""),
+            "artDirection": "python scripts/art_direction.py prepare " + cid + " --project <project> --aspect <aspect>",
+        }
+        found.append((score, len(matches), entry))
+    ranked = sorted(found, key=lambda v: v[:2], reverse=True)[:limit]
+    if not engine and facet == "all" and len(ranked) < limit:
+        more = search_styles(query, terms, phrases, limit - len(ranked), wanted=wanted)
+        ranked += [(0, 0, e) for e in more]
+    return [search_result(v[-1]) for v in ranked]
+
+
+RESULT_FIELDS = ("id", "kind", "name", "nameEn", "category", "engine", "sourcePath",
+                 "scenes", "delivery", "artDirection")
+
+
+def search_result(entry):
+    """Return identity, match categories and source location; never rewritten style descriptions."""
+    result = {k: entry[k] for k in RESULT_FIELDS if k in entry}
+    result["matched"] = sorted(entry.get("clues", {}).keys())
+    return result
+
+
+def search_styles(query, terms, phrases, limit=5, scale=1.0, wanted=None):
+    """Retrieve style grammar cards from the cached backend catalog."""
+    found = []
+    for item in load_catalog()[1]:
+        g = {}
+        title = f"{item.get('cardId','')} {item.get('name','')} {item.get('nameEn','')} {item.get('category','')}".lower()
+        haystack = " ".join([
+            title, " ".join(item.get("uses") or []), " ".join(item.get("scenes") or []),
+            item.get("sourcePath", ""), *g.values(),
+        ]).lower()
+        score = 0
+        matches = {}
+        for t in sorted(terms):
+            if t == item["cardId"]:
+                score += 100
+                matches["指定风格"] = t
+            elif t in title:
+                score += 9
+                matches["风格精准命中"] = matches.get("风格精准命中", 0) + 1
+            elif t in haystack:
+                score += 3
+                matches["命中"] = t
+        for phrase in sorted(phrases, key=lambda x: -len(x)):
+            if phrase in haystack and not any(phrase in c for c in matches.get("风格线索", [])):
+                matches.setdefault("风格线索", []).append(phrase)
+                score += min(12, len(phrase) * 2)
+        if matches.get("风格线索"):
+            matches["风格线索"] = " ".join(matches["风格线索"][:5])
+        if wanted:
+            tagged = set(item.get("scenes", [])) & wanted
+            if not tagged:
+                continue
+            matches["场景标签"] = " ".join(sorted(tagged))
+            score += 20
+        if score >= 6:
+            entry = {
+                "id": item["cardId"], "kind": "style-grammar", "name": item.get("name", ""),
+                "nameEn": item.get("nameEn", ""), "category": item.get("category", ""),
+                "clues": matches, "scenes": item.get("scenes", []),
+                "delivery": item.get("delivery", ""),
+                "engine": item.get("source") or "lemo-opuscar",
+                "sourcePath": item.get("sourcePath", ""),
+                "artDirection": "python scripts/art_direction.py prepare " + item["cardId"] + " --project <project> --aspect <aspect>",
+            }
+            found.append((score * scale, len(matches), entry))
+    return [search_result(v[-1]) for v in sorted(found, key=lambda v: v[:2], reverse=True)[:limit]]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("terms", nargs="*")
-    parser.add_argument("--facet", choices=("all", *RULES), default="all")
-    parser.add_argument("--limit", type=int, choices=range(1,10), default=3)
-    parser.add_argument("--build", action="store_true", help="maintainer: regenerate facets.json")
+    parser.add_argument("--facet", choices=("all", "style", *RULES), default="all")
+    parser.add_argument("--engine", choices=ENGINES, help="仅在指定来源中选型")
+    parser.add_argument("--scene", help="按使用场景筛选，可逗号分隔多个，如 口播,知识讲解")
+    parser.add_argument("--limit", type=int, choices=range(1, 6), default=5)
     args = parser.parse_args()
-    if args.build:
-        build()
-    if args.terms:
-        print(json.dumps(search(" ".join(args.terms), args.facet, args.limit), ensure_ascii=False, indent=2))
-    elif not args.build:
-        parser.error("provide a case id or keywords")
-
+    if args.terms or args.scene:
+        result = search(" ".join(args.terms), args.facet, args.limit, args.scene, args.engine)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        parser.error("provide keywords or --scene")

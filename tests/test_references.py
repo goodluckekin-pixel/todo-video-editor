@@ -1,72 +1,102 @@
-"""Offline checks for visual evidence, retrieval and optional reusable modules."""
-import hashlib
+"""Offline retrieval and shared-runtime checks over the cached backend catalog."""
 import json
-from pathlib import Path
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]/"skills"/"todo-video-editor"
-sys.path.insert(0, str(SKILL/"scripts"))
-import search_cases as cases
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "todo-video-editor"
+LIB = ROOT.parent / "todo-product-studio" / "backend" / "art-direction-library"
+sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(ROOT / "tools"))
+import search_cases as cases  # noqa: E402
+from catalog_cache import backend_index  # noqa: E402
 
 
 class ReferenceTests(unittest.TestCase):
-    def test_index_coverage(self):
-        ids = {i["id"] for i in json.loads((cases.VISUAL/"INDEX.json").read_text(encoding="utf-8"))["cases"]}
-        entries = json.loads(cases.FACETS.read_text(encoding="utf-8"))
-        self.assertEqual({i["id"] for i in entries}, ids)
-        self.assertEqual(len(entries), len(ids))
-        for row in entries:
-            for field in ("art", "tech", "expression"):
-                self.assertIsInstance(row[field], dict)
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.cache = Path(cls.tmp.name) / "art-direction-index.json"
+        cls.cache.write_text(json.dumps(backend_index(), ensure_ascii=False, separators=(",", ":")),
+                             encoding="utf-8")
+        cls.original_index = cases.INDEX_FILE
+        cases.INDEX_FILE = cls.cache
 
-    def test_queries_and_evidence(self):
-        for term, facet in (("空间缩放","expression"),("剪纸","art"),("跑步","tech")):
+    @classmethod
+    def tearDownClass(cls):
+        cases.INDEX_FILE = cls.original_index
+        cls.tmp.cleanup()
+
+    def test_cached_catalog_coverage(self):
+        case_cards, style_cards = cases.load_catalog()
+        self.assertEqual(len(case_cards), 145)
+        self.assertEqual(len(style_cards), 59)
+        self.assertEqual(len({c["cardId"] for c in case_cards + style_cards}), 204)
+        for card in case_cards + style_cards:
+            self.assertTrue(card.get("scenes") and card.get("delivery"))
+            self.assertTrue(card.get("source") and card.get("sourcePath"))
+            self.assertTrue(card.get("license"))
+            for rewritten in ("grammar", "description", "codePath", "stylePath"):
+                self.assertNotIn(rewritten, card)
+
+    def test_queries_and_grammar_cards(self):
+        for term, facet in (("空间缩放", "expression"), ("剪纸", "art"), ("口播", "expression")):
             found = cases.search(term, facet)
-            self.assertTrue(1 <= len(found) <= 3)
+            self.assertTrue(1 <= len(found) <= 5)
             for entry in found:
-                self.assertTrue(entry["clues"])
-                self.assertTrue(Path(entry["code"]).is_file())
-        self.assertEqual(cases.search("跑步","tech",1)[0]["id"],"fern-3d-crime-room")
-        self.assertEqual(cases.search("zzyy-no-such-thing"),[])
-        self.assertEqual(cases.search("nation-animated-chronicle")[0]["id"],"nation-animated-chronicle")
+                self.assertTrue(entry["matched"])
+                self.assertNotIn("grammar", entry)
+                self.assertIn("artDirection", entry)
+        # The cached catalog carries grammar cards, not per-line source indexes.
+        self.assertEqual(cases.search("跑步", "tech"), [])
+        self.assertEqual(cases.search("nation-animated-chronicle")[0]["id"], "nation-animated-chronicle")
 
     def test_topic_shortlist(self):
         for query in ("微信消息跨洋", "一条微信消息如何跨越大洋到达另一个国家", "海底光缆 地球"):
-            first = cases.search(query, limit=8)[0]
+            first = cases.search(query, limit=5)[0]
             self.assertEqual(first["id"], "3d-globe-network")
-            self.assertIn("题材线索", first["clues"])
+            self.assertIn("题材线索", first["matched"])
         self.assertFalse(cases.search("微信消息跨洋", "tech"))
         self.assertFalse(cases.search("关于旮旯龘龘的视频"))
-        self.assertGreater(len(cases.search("绘本 剪纸 光影", limit=8)), 3)
+        many = cases.search("绘本 剪纸 光影")
+        self.assertGreater(len(many), 3)
+        self.assertLessEqual(len(many), 5)
 
     def test_genre_and_topic(self):
         self.assertTrue(cases.search("科普"))
         for query in ("科普 跨洋通信", "科普 光缆剖面", "微信消息跨洋科普视频"):
             best = cases.search(query)[0]
             self.assertEqual(best["id"], "3d-globe-network")
-            self.assertEqual(best["clues"]["用途标签"], "科普")
-        self.assertIn("飞机", cases.search("科普 飞机")[0]["clues"]["题材线索"])
+            self.assertIn("题材线索", best["matched"])
+        self.assertEqual(cases.search("zzyy-no-such-thing"), [])
+        self.assertTrue(cases.search("科普 飞机"))
 
-    def test_real_frames_and_attribution(self):
-        for item in json.loads((cases.VISUAL/"INDEX.json").read_text(encoding="utf-8"))["cases"]:
-            name = item["id"]
-            base = cases.VISUAL/"previews"
-            meta = json.loads((base/(name+".json")).read_text())
-            code = (SKILL/item["codePath"]).read_bytes()
-            self.assertEqual(meta["sha256"], hashlib.sha256(code).hexdigest(),name)
-            if item["thirdPartyAssets"]:
-                self.assertFalse(list(base.glob(name+".*webp")))
-                self.assertEqual(meta["status"],"local-only",name)
-                continue
-            self.assertEqual(meta["status"],"sampled",name)
-            self.assertEqual(len(meta["frames"]),8)
-            for suffix in (".webp",".sheet.webp"):
-                data=(base/(name+suffix)).read_bytes()
-                self.assertEqual(data[8:12],b"WEBP",name)
-                self.assertEqual(int.from_bytes(data[4:8],"little")+8,len(data))
-        self.assertTrue((SKILL/"animation-library/pose.mjs").is_file())
-        for guide in ["animation-library","visual-review"]:
+    def test_result_limit_cap(self):
+        script = SKILL / "scripts/search_cases.py"
+        env = dict(os.environ, ART_DIRECTION_INDEX=str(self.cache))
+        bad = subprocess.run([sys.executable, "-X", "utf8", str(script),
+                              "绘本", "剪纸", "光影", "--limit", "6"],
+                             env=env, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        ok = subprocess.run([sys.executable, "-X", "utf8", str(script),
+                             "绘本", "剪纸", "光影"],
+                            env=env, capture_output=True, text=True)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.assertLessEqual(len(json.loads(ok.stdout)), 5)
+
+    def test_shared_runtime_and_guides(self):
+        self.assertTrue((LIB / "visual-cases/shared/gsap.min.js").is_file())
+        self.assertTrue((LIB / "visual-cases/shared/clip/clip.js").is_file())
+        self.assertTrue((LIB / "visual-cases/shared/art-motion/engine.js").is_file())
+        self.assertTrue((SKILL / "animation-library/pose.mjs").is_file())
+        for guide in ["animation-library", "visual-review"]:
             self.assertIn("references/"+guide+".md", (SKILL/"SKILL.md").read_text(encoding="utf-8"))
             self.assertTrue((SKILL/"references"/(guide+".md")).exists())
 
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

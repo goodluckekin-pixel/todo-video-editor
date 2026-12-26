@@ -1,7 +1,7 @@
 """Build a standalone WorkBuddy release without editing the installed skill."""
 import json
+import os
 import re
-import runpy
 import shutil
 import subprocess
 import sys
@@ -10,6 +10,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from catalog_cache import backend_index  # noqa: E402
+
 NAME = "todo-video-editor"
 SOURCE = ROOT / "skills" / NAME
 LIMIT = 3_000_000
@@ -18,8 +21,8 @@ FILE_LIMIT = 500
 META = """display_name: "土豆视频编辑"
 display_name_en: "Tudou Video Editor"
 author: "土豆"
-description_zh: "用自然语言创作和剪辑视频，浏览动画案例、设计分镜、制作配音并在 OpenFilm 预览成片。"
-description_en: "Create and edit videos with OpenFilm. Explore animation references, plan shots, add narration and preview the result."
+description_zh: "用自然语言创作和剪辑视频，按内容信息形状经授权拉取后端 204 套库内设计语法目录缓存并选定风格，再取得美术指导包使用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，落地分镜、配音与 OpenFilm 预览。"
+description_en: "Create and edit videos with OpenFilm. Fetch the authenticated catalog of 204 backend design grammars, obtain an art-direction package, adapt it to your content, plan shots and preview the result."
 examples_zh:
   - "给普通观众做一支竖屏科普动画，讲一条消息怎样跨越大洋。"
   - "打开最近的视频项目，检查镜头衔接和字幕。"
@@ -30,24 +33,24 @@ examples_en:
 
 USAGE_NOTICE = """## 使用条件与授权说明（使用前必读）
 
-- **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
-- **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，不读取无关个人文件，不截取对话内容。
-- **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。
-- **费用与额度**：案例检索、分镜设计、本地预览与渲染不联网、不消耗额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
-- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版案例库提供静态封面与设计说明，不含单案例 demo 源码与连续帧预览。
+- **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成，以及设计语法目录与美术指导包查询，均由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
+- **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
+- **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
+- **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
+- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 204 张库内卡。
 """
 
 README = """# 土豆视频编辑（todo-video-editor）
 
-用自然语言策划、制作、剪辑和预览动画短片：基于 OpenFilm 原生规范，提供分镜与视觉风格设计、132 个视觉参考案例、本地预览与渲染，以及可选的在线媒体生成能力。
+用自然语言策划、制作、剪辑和预览动画短片：基于 OpenFilm 原生规范，经授权拉取后端 204 张库内设计语法目录缓存、取得美术指导包使用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，提供本地预览与渲染，以及可选的在线媒体生成能力。
 
 ## 使用条件与授权说明（使用前必读）
 
-- **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
-- **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，不读取无关个人文件，不截取对话内容。
-- **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。
-- **费用与额度**：案例检索、分镜设计、本地预览与渲染不联网、不消耗额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
-- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版案例库提供静态封面与设计说明，不含单案例 demo 源码与连续帧预览。
+- **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成，以及设计语法目录与美术指导包查询，均由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
+- **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
+- **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
+- **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
+- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 204 张库内卡。
 
 ## 使用方式
 
@@ -84,85 +87,23 @@ def section(text, start, end, content):
 
 
 def stage(dest):
-    # Allowlist: flat two-level layout only (root/<dir>/<file>).
+    # Market build ships only scripts, docs and licenses. The full example
+    # library lives on todo-product-studio; the catalog is fetched at runtime
+    # via the authenticated /index endpoint and cached on the user's machine.
     for pattern in ("SKILL.md", "NOTICE.md", "openfilm.json", "scripts/*.py",
-                    "scripts/*.mjs", "references/*.md", "animation-library/*.mjs",
-                    "visual-cases/LICENSE*.txt", "visual-cases/facets.json"):
+                    "scripts/*.mjs", "references/*.md", "animation-library/*.mjs"):
         for src in SOURCE.glob(pattern):
             target = dest / src.relative_to(SOURCE)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, target)
     shutil.copyfile(ROOT / "LICENSE", dest / "LICENSE")
-    v = dest / "visual-cases"
-    original = SOURCE / "visual-cases"
-    # The bundled Explainer runtime (1.5 MB unpacked) only serves full demo
-    # sources, which the market build does not ship. Drop it to stay under the
-    # 3 MB unpacked budget.
-    (dest / "scripts/prepare-case.mjs").unlink()
-
-    preview_meta = {}
-    data = json.loads(read(original / "INDEX.json"))
-    data["usage"] = "按 detailPath 阅读案例说明。市场版提供静态封面与设计说明。"
-    for item in data["cases"]:
-        cid = item["id"]
-        if not re.fullmatch("[a-z0-9_-]+", cid):
-            raise ValueError(cid)
-        for key in ("demoPath", "codePath"):
-            item.pop(key, None)
-        item["detailPath"] = f"visual-cases/case-{cid}.md"
-        if item.get("metaPath"):
-            item["metaPath"] = f"visual-cases/case-{cid}.json"
-        item["openfilmFit"] = "参考视觉设计，按本机 OpenFilm 原生规范自主实现。"
-        shutil.copyfile(original / "cases" / cid / "STYLE.md", v / f"case-{cid}.md")
-        shutil.copyfile(original / "cases" / cid / "style.json", v / f"case-{cid}.json")
-        info = json.loads(read(original / "previews" / (cid + ".json")))
-        cover = bool(info.get("cover"))
-        if cover:
-            if item.get("thirdPartyAssets"):
-                raise ValueError("Review preview rights: " + cid)
-            shutil.copyfile(original / "previews" / (cid+".webp"), v / f"preview-{cid}.webp")
-        preview_meta[cid] = {"cover": cover}
-    write(v / "previews.json", json.dumps(preview_meta, ensure_ascii=False, separators=(",", ":")))
-    write(v / "INDEX.json", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-    gallery = runpy.run_path(str(original / "build_gallery.py"))
-    gallery["build_data"].__globals__.update(INDEX=v/"INDEX.json", PREVIEWS=v)
-    gdata = gallery["build_data"]()
-    for row in gdata["cases"]:
-        row["preview"] = preview_meta.get(row["id"], {}).get("cover", False)
-        row["sheet"] = False
-        row["code"] = ""
-    html = gallery["render"](gdata)
-    html = replace(html, '<br>源码：${c.code||"—"}', '<br>市场版提供静态封面与设计说明')
-    html = (html.replace("previews/${c.id}", "preview-${c.id}")
-                .replace("预览图取自 previews/", "预览图取自当前目录"))
-    write(v / "index.html", html.replace("视觉参考案例库 · 本地浏览","土豆视频编辑 · 视觉参考案例库"))
-    adapt_scripts(dest)
-    adapt_docs(dest)
+    prepare = dest / "scripts/prepare-case.mjs"
+    if prepare.exists():
+        prepare.unlink()
 
 
 def adapt_scripts(dest):
-    # The full distribution retains source copying and index rebuild support.
-    p = dest / "scripts/search_cases.py"
-    text = section(read(p), "def build():", "def search(", "")
-    text = section(text, '    parser.add_argument("--build"', '    args = parser.parse_args()', '')
-    text = section(text, '    if args.build:', '    if args.terms:', '')
-    text = replace(text, "elif not args.build:", "else:")
-    text = replace(text,
-        '        folder = VISUAL / "previews"\n'
-        '        info = folder / (name+".json")\n'
-        '        meta = json.loads(info.read_text(encoding="utf-8")) if info.exists() else {}\n'
-        '        base = VISUAL / "cases" / name\n'
-        '        entry = {"id": name, "name": row["name"], "description": row["description"], "clues": matches,\n'
-        '                 "style": str(base/"STYLE.md"), "code": str(base/"demo/index.html")}\n'
-        '        for key, ext in (("cover", ".webp"), ("sheet", ".sheet.webp")):\n'
-        '            path = folder / (name+ext)',
-        '        meta_file = VISUAL / "previews.json"\n'
-        '        meta = json.loads(meta_file.read_text(encoding="utf-8")).get(name, {}) if meta_file.is_file() else {}\n'
-        '        entry = {"id": name, "name": row["name"], "description": row["description"], "clues": matches,\n'
-        '                 "style": str(VISUAL / f"case-{name}.md")}\n'
-        '        for key, ext in (("cover", ".webp"), ("sheet", ".sheet.webp")):\n'
-        '            path = VISUAL / f"preview-{name}{ext}"')
-    write(p, text.replace('score, "sheet" in entry', 'score, "cover" in entry'))
+    # Market build: runtime repair never initiates account authorization.
     p = dest / "scripts/service.py"
     text = read(p)
     old = '''    if no_login:
@@ -183,8 +124,7 @@ def adapt_scripts(dest):
     new = '''    # Market build: runtime repair never initiates account authorization.
     # Online media sign-in is always confirmed by the user via `service.py login`.
     print("fix: sign-in is not automatic; run `python scripts/service.py login` if online media is needed")'''
-    text = replace(text, old, new)
-    write(p, text)
+    write(p, replace(text, old, new))
 
 
 def adapt_docs(dest):
@@ -193,8 +133,6 @@ def adapt_docs(dest):
     text = text.replace("# Todo Video Editor", "# 土豆视频编辑").replace("图度配音","配音")
     text = text.replace("图度 Studio Gateway","Todo Studio Gateway").replace("图度设备授权","设备授权")
     text = text.replace("复用Todo Studio Gateway", "复用 Todo Studio Gateway")
-    text = replace(text,"选用案例时优先复用成熟实现，必要时运行 `node scripts/prepare-case.mjs 案例ID 项目目录 9:16`（横屏用 16:9）。",
-        "市场版保留案例说明与静态封面，不含案例源码、连续帧和 Explainer 运行时。根据参考画面按本机 OpenFilm 原生规范原创实现。")
     text = section(text, "- 每个新会话首次实际使用", "- 用户刚安装或更新", "- 此版本由 WorkBuddy 技能市场管理更新。需要更新时请使用市场入口，勿用完整版安装器覆盖。")
     text = replace(text, "# 土豆视频编辑\n\n## 1. 核心职责与边界",
         "# 土豆视频编辑\n\n"+USAGE_NOTICE+"\n## 1. 核心职责与边界")
@@ -233,25 +171,18 @@ def adapt_docs(dest):
     notice = read(p).replace("图度线上素材服务", "线上素材服务").replace("由 todo / 图度提供", "市场展示名为土豆视频编辑")
     notice = replace(notice, "登录凭据写入 OpenFilm 的 `providers.json`。",
         "登录凭据仅保存在本机 OpenFilm 的 `providers.json`，不随包分发，也不上传。")
-    notice = notice.replace("visual-cases/previews 的代表图", "visual-cases/ 中的 `preview-*` 代表图")
+    notice = ("# 授权与引用说明（市场版）\n\n"
+              "> 本包只分发客户端脚本、文档与许可，不含任何案例库目录、设计语法索引、截图、字体或关键实现源码；"
+              "完整示例库存放在 Todo Studio 后端 `backend/art-direction-library/`。全量目录 JSON 与美术指导包通过 "
+              "`scripts/art_direction.py` 经授权访问 `/api/v1/art-direction/*` 按需获取，目录缓存写入本机 "
+              "`~/.openfilm/art-direction-index.json`，凭据不随包分发。\n\n"
+              + notice.split("\n", 1)[1])
     write(p, notice)
     p = dest / "references/media.md"
     write(p, read(p).replace("# 图度 Gateway", "# Gateway"))
     p = dest / "openfilm.json"
     write(p, read(p).replace("Todo 视频编辑","土豆视频编辑").replace("Todo Video Editor","Tudou Video Editor").replace("图度 Gateway","媒体 Gateway"))
-    p = dest / "references/visual-cases.md"
-    text = read(p).split("## 扩展案例库")[0]
-    text = section(text, "- `cases/<slug>/demo/index.html`", "## 本地浏览页", "- 市场版提供静态封面与案例设计说明。没有预览时按文字说明评估。")
-    text = text.replace("核实语境和源码","核实案例说明")
-    text = text.replace("详情与源码路径","详情路径")
-    text = section(text,"- 用看图工具实际查看","- 需要实现运动时", "- 查看候选 cover 封面，明确标为参考图。静帧无法证明运动质量。第三方素材案例只显示说明。")
-    text = text.replace("查看 cover 与 sheet，必要时按 style 和 code 路径核对机制","查看可用的 cover 和 style 设计说明，技术线索仅供检索")
-    text = section(text,"## 技术检索与迁移","## 许可证与素材",
-        "## 技术检索与迁移\n\n依据案例说明选择可迁移的机制，结合动画计算模块和实际试片验证。市场版没有单案例源码与 Explainer 运行时，按本机 OpenFilm 原生规范自主实现，不引用缺失路径，不自动获取外部脚本。\n")
-    text = (text.replace("`cases/<slug>/STYLE.md`", "`case-<slug>.md`")
-                .replace("`cases/<slug>/style.json`", "`case-<slug>.json`")
-                .replace("图片走 `previews/`", "图片走同目录 `preview-*.webp`"))
-    write(p, text)
+
 
 def validate(folder):
     text = read(folder/"SKILL.md")
@@ -263,30 +194,53 @@ def validate(folder):
     for rel in re.findall(r"\]\(((?:references|scripts)/[^)]+)\)", text):
         if not (folder/rel).is_file():
             raise ValueError(rel)
-    v = folder/"visual-cases"
-    index = json.loads(read(v/"INDEX.json"))
-    gallery = read(v/"index.html")
-    if len(index["cases"]) != index["count"] or "源码：" in gallery:
-        raise ValueError("Broken gallery")
-    preview_meta = json.loads(read(v/"previews.json"))
-    if len(preview_meta) != index["count"] or (v/"previews").exists():
-        raise ValueError("Preview metadata not consolidated")
-    covers = list(v.glob("preview-*.webp"))
-    if len(covers) != sum(1 for m in preview_meta.values() if m.get("cover")):
-        raise ValueError("Cover count mismatch")
-    if "previews/${c.id}" in gallery or (folder/"explainer").exists() or (folder/"scripts/prepare-case.mjs").exists():
-        raise ValueError("Stale nested path or oversized runtime in package")
-    for row in index["cases"]:
-        if row["id"] not in gallery or not (folder/row["detailPath"]).is_file():
-            raise ValueError(row["id"])
-        if row.get("metaPath") and not (folder/row["metaPath"]).is_file():
-            raise ValueError(row["id"])
-    rows=json.loads(subprocess.check_output([sys.executable,"-X","utf8","-B",
-        "scripts/search_cases.py","科普","跨洋通信","海底光缆"],cwd=folder))
-    if not rows or rows[0]["id"]!="3d-globe-network" or not Path(rows[0]["cover"]).is_file():
-        raise ValueError("Search failed")
-    if any("code" in r or "sheet" in r for r in rows):
-        raise ValueError("Missing media advertised")
+    for banned in ("visual-cases", "style-grammars", "runtime", "explainer", "scripts/prepare-case.mjs"):
+        if (folder/banned).exists():
+            raise ValueError("Example library or local runtime must not be bundled: "+banned)
+    client = read(folder/"scripts/art_direction.py")
+    for token in ("Authorization", "Bearer", "ART_DIRECTION_TOKEN", "/index", "package", "validate"):
+        if token not in client:
+            raise ValueError("Art-direction client missing: "+token)
+    search = read(folder/"scripts/search_cases.py")
+    for token in ("ART_DIRECTION_INDEX", "art_direction.py index"):
+        if token not in search:
+            raise ValueError("Catalog cache retrieval missing: "+token)
+    if "visual-cases/INDEX.json" in search or "style-grammars/INDEX.json" in search:
+        raise ValueError("Bundled-index reference remains in search_cases.py")
+    if not (folder/"references/art-direction-service.md").is_file():
+        raise ValueError("Art-direction service guide missing")
+    cli = subprocess.run([sys.executable,"-X","utf8","-B",
+        "scripts/art_direction.py","--help"],cwd=folder,capture_output=True,text=True)
+    if cli.returncode != 0 or "index" not in cli.stdout or "package" not in cli.stdout or "validate" not in cli.stdout:
+        raise ValueError("Art-direction client CLI failed")
+
+    # Validate offline catalog retrieval against an index-equivalent cache built
+    # from the backend library, without writing any library file into the package.
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = Path(tmp) / "art-direction-index.json"
+        cache.write_text(json.dumps(backend_index(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        env = dict(os.environ, ART_DIRECTION_INDEX=str(cache))
+        def run_search(*args):
+            out = subprocess.check_output([sys.executable,"-X","utf8","-B",
+                "scripts/search_cases.py",*args],cwd=folder,env=env)
+            return json.loads(out)
+        rows = run_search("科普","跨洋通信","海底光缆","--limit","5")
+        if not rows or rows[0]["id"] != "3d-globe-network":
+            raise ValueError("Catalog cache search failed")
+        if any("cover" in r or "sheet" in r or "code" in r or "stylePath" in r
+               or "_score" in r or "grammar" in r or "description" in r for r in rows):
+            raise ValueError("Unexpected local path or internal field in search result")
+        huashu = run_search("动态文字","清单")
+        if (not huashu or huashu[0]["id"] != "huashu-kinetic-type"
+                or "grammar" in huashu[0] or "description" in huashu[0]
+                or "sourcePath" not in huashu[0] or "artDirection" not in huashu[0]):
+            raise ValueError("Native-source hint search failed")
+        scenes = run_search("--scene","口播","--limit","5")
+        if not any(r["id"] == "huashu-talking-head" for r in scenes):
+            raise ValueError("Scene filter failed")
+        styles = run_search("瑞士","网格","排版","--facet","style")
+        if not styles or styles[0]["id"] != "lemo-swiss-motion":
+            raise ValueError("Style grammar search failed")
 
 
 def validate_compliance(folder, version):
@@ -306,14 +260,19 @@ def validate_compliance(folder, version):
     for label, content in (("SKILL.md", skill), ("README.md", read(readme))):
         if notice not in content:
             raise ValueError("Missing usage notice in "+label)
-        for token in ("服务提供方", "用途", "授权方式", "费用与额度", "主要限制", "api.chutuhao.com"):
+        for token in ("服务提供方", "用途", "授权方式", "费用与额度", "主要限制",
+                      "api.chutuhao.com", "ART_DIRECTION_API", "ART_DIRECTION_TOKEN",
+                      "Authorization: Bearer", "ART_DIRECTION_INDEX", "美术指导"):
             if token not in content:
                 raise ValueError(f"Missing {token} in {label}")
     secret = re.compile(r"sk-[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
     for file in folder.rglob("*"):
         if file.is_file() and file.suffix.lower() in {".md", ".py", ".mjs", ".js", ".json", ".html", ".txt"}:
-            if secret.search(read(file)):
+            body = read(file)
+            if secret.search(body):
                 raise ValueError("Possible secret in "+str(file.relative_to(folder)))
+            if re.search(r"[A-Za-z]:[\\/]Users[\\/]", body):
+                raise ValueError("Absolute local user path in "+str(file.relative_to(folder)))
     for banned in (".codebuddy-plugin/plugin.json", ".mcp.json"):
         if (folder/banned).is_file():
             raise ValueError("Expert-only config in skill package: "+banned)
@@ -335,6 +294,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)/NAME
         stage(folder)
+        adapt_scripts(folder)
+        adapt_docs(folder)
         archive=Path(tmp)/"market.zip"
         with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for file in sorted(folder.rglob("*")):
@@ -363,7 +324,7 @@ def main():
         validate(unpacked)
         validate_compliance(unpacked, version)
         shutil.copyfile(archive,final)
-        print(f"{final}: {size:,} bytes zip / {unpacked_size:,} bytes unpacked, {len(names)} files, {sum(n.endswith('.webp') for n in names)} covers, compliance OK")
+        print(f"{final}: {size:,} bytes zip / {unpacked_size:,} bytes unpacked, {len(names)} files, compliance OK")
 
 
 if __name__=="__main__":

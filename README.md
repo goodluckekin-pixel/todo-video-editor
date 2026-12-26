@@ -5,7 +5,7 @@ This directory is both:
 1. the GitHub repository source for `goodluckekin-pixel/todo-video-editor`
 2. the npm package source for `@chutuhao/todo-video-editor`
 
-Current version: **0.4.9**
+Current version: **0.5.1**
 
 ## What is included
 
@@ -199,7 +199,7 @@ Example for `v0.3.15`:
 ## Visual references and optional motion helpers
 
 From the skill directory use `node scripts/python.mjs search_cases 跑步 --facet tech`.
-The offline index also supports art, expression, exact case ids and --limit 1..3.
+The offline index also supports art, expression, exact case ids and --limit 1..5.
 Run `python scripts/search_cases.py --build` after rebuilding visual-cases/INDEX.json.
 Motion modules are standalone ES modules. See references/animation-library.md.
 Run `node --test tests/animation.test.mjs` from the repo root.

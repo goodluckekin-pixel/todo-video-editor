@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {prepare,adapt} from '../skills/todo-video-editor/scripts/prepare-case.mjs';
-const root=new URL('../skills/todo-video-editor/',import.meta.url);
+import {prepare,adapt} from '../../todo-product-studio/backend/art-direction-library/tools/prepare-case.mjs';
+const root=new URL('../../todo-product-studio/backend/art-direction-library/',import.meta.url);
 const entries=JSON.parse(fs.readFileSync(new URL('visual-cases/INDEX.json',root))).cases;
 test('Explainer demo paths resolve locally and original drawing stays in the page',()=>{
   for(const c of entries){
