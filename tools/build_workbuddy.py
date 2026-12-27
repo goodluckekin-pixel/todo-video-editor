@@ -130,6 +130,13 @@ def adapt_scripts(dest):
 def adapt_docs(dest):
     p = dest / "SKILL.md"
     text = replace(read(p), "name: "+NAME+"\n", "name: "+NAME+"\n"+META)
+    # The three sources are retrieved by prepare from the authenticated backend.
+    # They are source identifiers, not local skill dependencies in this package.
+    for old, new in (("Explainer Video", "explainer-video"),
+                     ("Huashu Motion", "huashu-motion"),
+                     ("Lemo Opuscar", "lemo-opuscar")):
+        text = text.replace(old, new)
+    text = text.replace("原版 Skill", "所选来源的创作指南")
     text = text.replace("# Todo Video Editor", "# 土豆视频编辑").replace("图度配音","配音")
     text = text.replace("图度 Studio Gateway","Todo Studio Gateway").replace("图度设备授权","设备授权")
     text = text.replace("复用Todo Studio Gateway", "复用 Todo Studio Gateway")
@@ -139,6 +146,7 @@ def adapt_docs(dest):
     text = replace(text,
         "- 登录直接使用设备授权；不要求配置地址、key、provider 或写死模型。",
         "- 登录由用户本人通过设备授权在浏览器确认；不要求配置地址、key、provider 或写死模型，不自动代为授权。")
+    text = text.replace("## 1. 核心职责与边界", "本包无需安装其他本地技能。选定来源后，prepare 经授权从 Todo Studio 获取对应创作指南、模板和运行时。\n\n## 1. 核心职责与边界", 1)
     text = replace(text,
         "（1）设备授权登录页（仅 `cmd_login` 的 `webbrowser.open`）",
         "（1）用户主动执行 `service.py login` 时的设备授权登录页（仅 `cmd_login` 的 `webbrowser.open`）")

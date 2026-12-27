@@ -329,6 +329,18 @@ class ArtDirectionServiceTests(unittest.TestCase):
 
 
 class SkillContractTests(unittest.TestCase):
+    def test_candidates_can_be_shown_with_missing_audience(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        intake = skill.split("### 4.1 ")[1].split("### 4.2 ")[0]
+        lookup = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
+        selection = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
+        self.assertIn("同一轮先用已知主题和偏好检索", intake)
+        self.assertIn("一次回答缺失信息和风格选择", intake)
+        self.assertIn("不得创建项目", intake)
+        self.assertIn("已有目录缓存", lookup)
+        self.assertIn("不得虚构案例 ID", lookup)
+        self.assertIn("无需重复展示或再次确认", selection)
+
     def test_skill_hooks_present_and_minimal(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for token in ("references/visual-cases.md", "references/art-direction-service.md",
