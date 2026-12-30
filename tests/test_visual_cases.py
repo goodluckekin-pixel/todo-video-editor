@@ -37,7 +37,7 @@ def load_index(relative):
 
 class BackendLibraryTests(unittest.TestCase):
     def test_skill_bundles_no_case_library(self):
-        for name in ("visual-cases", "style-grammars", "runtime", "explainer", "scripts/prepare-case.mjs"):
+        for name in ("visual-cases", "style-grammars", "mg-styles", "runtime", "explainer", "scripts/prepare-case.mjs"):
             self.assertFalse((SKILL / name).exists(), name)
         self.assertTrue((LIB / "tools/prepare-case.mjs").is_file())
 
@@ -92,6 +92,34 @@ class BackendLibraryTests(unittest.TestCase):
         self.assertFalse(list(style_dir.rglob("*.ttf")))
         self.assertFalse(list(style_dir.rglob("demo")))
 
+    def test_mg_style_library(self):
+        data = load_index("mg-styles/INDEX.json")
+        self.assertEqual(data["count"], 15)
+        self.assertEqual(len(data["cases"]), 15)
+        self.assertIn("Vincentwei1021/mg-styles-15", data["source"])
+        self.assertTrue((LIB / "mg-styles/LICENSE-mg-styles-15.txt").is_file())
+        routes = json.loads((LIB / "native/routes.json").read_text(encoding="utf-8"))
+        demos = 0
+        for row in data["cases"]:
+            with self.subTest(style=row["id"]):
+                self.assertEqual(row["kind"], "mg-style")
+                self.assertTrue(row["scenes"] and set(row["scenes"]) <= SCENE_LABELS)
+                self.assertIn(row["delivery"], DELIVERIES)
+                self.assertTrue(row["license"])
+                self.assertTrue((LIB / row["stylePath"]).is_file(), row["id"])
+                self.assertEqual(routes[row["id"]], "mg-styles-15")
+                native = LIB / "native/mg-styles-15/cases" / row["id"]
+                self.assertTrue((native / "STYLE.md").is_file(), row["id"])
+                demo = LIB / row["codePath"]
+                self.assertEqual(demo.is_file(), row.get("demoBundled", False), row["id"])
+                if demo.is_file():
+                    demos += 1
+                    self.assertTrue((native / "technique/DEMO.md").is_file(), row["id"])
+        self.assertEqual(demos, 2)
+        common = LIB / "native/mg-styles-15/common"
+        for name in ("SKILL.md", "LICENSE", "README.zh-CN.md", "rubric.md", "template.md"):
+            self.assertTrue((common / name).is_file(), name)
+
     def test_runtime_references_resolve(self):
         import re
         data = load_index("visual-cases/INDEX.json")
@@ -107,8 +135,8 @@ class BackendLibraryTests(unittest.TestCase):
 
     def test_backend_index_shape(self):
         idx = backend_index()
-        self.assertEqual(idx["count"], 204)
-        self.assertEqual(len(idx["cards"]), 204)
+        self.assertEqual(idx["count"], 219)
+        self.assertEqual(len(idx["cards"]), 219)
         self.assertEqual(len(idx["scenes"]), 10)
         self.assertEqual(len(idx["deliveries"]), 5)
         self.assertTrue(idx["categories"])
@@ -116,18 +144,20 @@ class BackendLibraryTests(unittest.TestCase):
             self.assertTrue(card.get("source") and card.get("sourcePath"))
             for rewritten in ("demoPath", "stylePath", "codePath", "grammar", "description"):
                 self.assertNotIn(rewritten, card)
-        brief = backend_index(brief=True)
-        self.assertEqual(brief["count"], 204)
-        self.assertEqual(brief["cards"], idx["cards"])
+        briefing = backend_index(brief=True)
+        self.assertEqual(briefing["count"], 219)
+        self.assertEqual(briefing["cards"], idx["cards"])
 
     def test_license_attribution(self):
         notice = (SKILL / "NOTICE.md").read_text(encoding="utf-8")
         for token in ("OpenFilm", "explainer-video", "Crazy Mei", "huashu-motion",
-                      "lemo-opuscar", "LemoLab", "MIT License", "后端示例库"):
+                      "lemo-opuscar", "LemoLab", "mg-styles-15", "Vincentwei1021",
+                      "MIT License", "后端示例库"):
             self.assertIn(token, notice)
         for copyright_line in ("Copyright (c) 2026 Crazy Mei (@CrazyKaomei / github.com/kaomei)",
                                "Copyright (c) 2026 Huashu",
-                               "Copyright (c) 2026 LemoLab"):
+                               "Copyright (c) 2026 LemoLab",
+                               "Copyright (c) 2026 Vincentwei1021"):
             self.assertIn(copyright_line, notice)
         self.assertTrue((LIB / "visual-cases/shared/THREE-LICENSE.txt").is_file())
         self.assertTrue((LIB / "native/huashu-motion/fonts/OFL.txt").is_file())
@@ -160,7 +190,8 @@ class CatalogCacheSearchTests(unittest.TestCase):
     def test_route_filter(self):
         for engine, card in [("lemo-opuscar", "lemo-swiss-motion"),
                              ("huashu-motion", "huashu-math-3b1b"),
-                             ("explainer-video", "bazbattles-war-parchment")]:
+                             ("explainer-video", "bazbattles-war-parchment"),
+                             ("mg-styles-15", "mg-01-flat-vector")]:
             hits = self.run_search(card, "--engine", engine)
             self.assertEqual(hits[0]["id"], card)
             self.assertTrue(all(h["engine"] == engine for h in hits))
@@ -180,6 +211,16 @@ class CatalogCacheSearchTests(unittest.TestCase):
         styles = self.run_search("瑞士", "网格", "排版", "--facet", "style")
         self.assertEqual(styles[0]["id"], "lemo-swiss-motion")
         self.assertEqual(styles[0]["kind"], "style-grammar")
+
+    def test_mg_style_search(self):
+        hits = self.run_search("扁平矢量", "--engine", "mg-styles-15")
+        self.assertEqual(hits[0]["id"], "mg-01-flat-vector")
+        self.assertEqual(hits[0]["kind"], "mg-style")
+        self.assertEqual(hits[0]["engine"], "mg-styles-15")
+        self.assertTrue(all(h["engine"] == "mg-styles-15" for h in hits))
+        exact = self.run_search("mg-20-pixel")
+        self.assertEqual(exact[0]["id"], "mg-20-pixel")
+        self.assertEqual(exact[0]["kind"], "mg-style")
 
     def test_scene_and_delivery_tags(self):
         hits = self.run_search("--scene", "口播", "--limit", "5")
@@ -265,7 +306,7 @@ class ArtDirectionServiceTests(unittest.TestCase):
                 if self.path.startswith("/index"):
                     self._send(200, {"ok": True, "data": {"index": index_payload}})
                 elif self.path == "/catalog":
-                    self._send(200, {"ok": True, "data": {"catalog": {"total": 204}}})
+                    self._send(200, {"ok": True, "data": {"catalog": {"total": 219}}})
                 elif self.path.startswith("/resolve"):
                     self._send(200, {"ok": True, "data": {"count": 1, "candidates": [{"cardId": "huashu-talking-head"}]}})
                 elif self.path.endswith("/nope"):
@@ -299,11 +340,11 @@ class ArtDirectionServiceTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 cache = Path(tmp) / "index.json"
                 idx = run("index", "--out", str(cache))
-                self.assertEqual(idx["count"], 204)
+                self.assertEqual(idx["count"], 219)
                 cached = json.loads(cache.read_text(encoding="utf-8"))
-                self.assertEqual(cached["count"], 204)
-                self.assertEqual(len(cached["cards"]), 204)
-            self.assertEqual(run("catalog")["catalog"]["total"], 204)
+                self.assertEqual(cached["count"], 219)
+                self.assertEqual(len(cached["cards"]), 219)
+            self.assertEqual(run("catalog")["catalog"]["total"], 219)
             self.assertEqual(run("resolve", "--scene", "口播", "--limit", "5")["candidates"][0]["cardId"],
                              "huashu-talking-head")
             self.assertEqual(run("package", "huashu-talking-head")["package"]["spec"]["cardId"],
@@ -391,8 +432,9 @@ class SkillContractTests(unittest.TestCase):
     def test_native_routing_and_timing(self):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         guide = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
-        for token in ["explainer-video", "huashu-motion", "lemo-opuscar", "resolveScene",
-                      "clip-spec", "TREATMENT.md", "window.render(t)", "许可"]:
+        for token in ["explainer-video", "huashu-motion", "lemo-opuscar", "mg-styles-15",
+                      "resolveScene", "clip-spec", "TREATMENT.md", "window.render(t)",
+                      "window.renderAt(t)", "许可"]:
             self.assertIn(token, guide)
         for rule in ["五种破法", "1.5s", "禁止创造库外风格"]:
             self.assertNotIn(rule, text)

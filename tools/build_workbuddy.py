@@ -21,8 +21,8 @@ FILE_LIMIT = 500
 META = """display_name: "土豆视频编辑"
 display_name_en: "Tudou Video Editor"
 author: "土豆"
-description_zh: "用自然语言创作和剪辑视频，按内容信息形状经授权拉取后端 204 套库内设计语法目录缓存并选定风格，再取得美术指导包使用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，落地分镜、配音与 OpenFilm 预览。"
-description_en: "Create and edit videos with OpenFilm. Fetch the authenticated catalog of 204 backend design grammars, obtain an art-direction package, adapt it to your content, plan shots and preview the result."
+description_zh: "用自然语言创作和剪辑视频，按内容信息形状经授权拉取后端 219 套库内设计语法目录缓存并选定风格，再取得美术指导包使用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，落地分镜、配音与 OpenFilm 预览。"
+description_en: "Create and edit videos with OpenFilm. Fetch the authenticated catalog of 219 backend design grammars, obtain an art-direction package, adapt it to your content, plan shots and preview the result."
 examples_zh:
   - "给普通观众做一支竖屏科普动画，讲一条消息怎样跨越大洋。"
   - "打开最近的视频项目，检查镜头衔接和字幕。"
@@ -37,12 +37,12 @@ USAGE_NOTICE = """## 使用条件与授权说明（使用前必读）
 - **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
 - **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
 - **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
-- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 204 张库内卡。
+- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 219 张库内卡。
 """
 
 README = """# 土豆视频编辑（todo-video-editor）
 
-用自然语言策划、制作、剪辑和预览动画短片：基于 OpenFilm 原生规范，经授权拉取后端 204 张库内设计语法目录缓存、取得美术指导包使用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，提供本地预览与渲染，以及可选的在线媒体生成能力。
+用自然语言策划、制作、剪辑和预览动画短片：基于 OpenFilm 原生规范，经授权拉取后端 219 张库内设计语法目录缓存、取得美术指导包使用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，提供本地预览与渲染，以及可选的在线媒体生成能力。
 
 ## 使用条件与授权说明（使用前必读）
 
@@ -50,7 +50,7 @@ README = """# 土豆视频编辑（todo-video-editor）
 - **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
 - **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
 - **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
-- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 204 张库内卡。
+- **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 219 张库内卡。
 
 ## 使用方式
 
@@ -62,7 +62,7 @@ README = """# 土豆视频编辑（todo-video-editor）
 
 ## 许可
 
-本技能脚本与文档采用 MIT License（见 `LICENSE`）；OpenFilm、explainer-video 及第三方素材的许可与署名见 `NOTICE.md`。
+本技能脚本与文档采用 MIT License（见 `LICENSE`）；OpenFilm、explainer-video、huashu-motion、lemo-opuscar、mg-styles-15 及第三方素材的许可与署名见 `NOTICE.md`。
 """
 
 
@@ -130,7 +130,7 @@ def adapt_scripts(dest):
 def adapt_docs(dest):
     p = dest / "SKILL.md"
     text = replace(read(p), "name: "+NAME+"\n", "name: "+NAME+"\n"+META)
-    # The three sources are retrieved by prepare from the authenticated backend.
+    # The four sources are retrieved by prepare from the authenticated backend.
     # They are source identifiers, not local skill dependencies in this package.
     for old, new in (("Explainer Video", "explainer-video"),
                      ("Huashu Motion", "huashu-motion"),
@@ -202,7 +202,7 @@ def validate(folder):
     for rel in re.findall(r"\]\(((?:references|scripts)/[^)]+)\)", text):
         if not (folder/rel).is_file():
             raise ValueError(rel)
-    for banned in ("visual-cases", "style-grammars", "runtime", "explainer", "scripts/prepare-case.mjs"):
+    for banned in ("visual-cases", "style-grammars", "mg-styles", "runtime", "explainer", "scripts/prepare-case.mjs"):
         if (folder/banned).exists():
             raise ValueError("Example library or local runtime must not be bundled: "+banned)
     client = read(folder/"scripts/art_direction.py")

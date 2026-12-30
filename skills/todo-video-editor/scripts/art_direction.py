@@ -138,7 +138,25 @@ def cmd_package(args):
 def adapt(html, aspect, files):
     """Keep the renderer intact. Only adapt paths, canvas size and the time driver."""
     w, h = (1080, 1920) if aspect == "9:16" else (1920, 1080)
-    if "/core/runtime/stage.js" in html:
+    if "window.DEMO" in html and ("mg/cues.json" in files or "renderAt" in html):
+        engine = "mg-styles-15"
+        for name in ("cues.json", "film.js", "CREDITS.txt"):
+            if f"mg/{name}" in files:
+                html = html.replace(f"'./{name}'", f"'./mg/{name}'").replace(f'"./{name}"', f'"./mg/{name}"')
+        required = set(re.findall(r'''["']\./(mg/[^"']+)["']''', html))
+        required.add("mg/cues.json")
+        html = html.replace("<html", f'<html data-aspect="{aspect}"', 1)
+        html = html.replace("</body>", """<script>
+window.film = {
+  duration: window.DEMO.duration,
+  async frame(t) {
+    if (!window.__ready) throw Error("Case runtime not ready");
+    await window.renderAt(t);
+  }
+};
+</script></body>""")
+        duration = re.search(r"window\.DEMO\s*=\s*\{[^}]*?\bduration\s*:\s*([\d.]+)", html)
+    elif "/core/runtime/stage.js" in html:
         engine = "explainer"
         required = {"explainer/bridge.js", "explainer/runtime/stage.js"}
         html = html.replace("<html", f'<html data-aspect="{aspect}"', 1)
@@ -195,7 +213,7 @@ def prepare(pkg, project, aspect):
     if not re.fullmatch(r"[a-z0-9_-]+", card):
         raise RuntimeError("案例 ID 不合法")
     files = native.decode_files(pkg.get("files", {}))
-    if any(not name.startswith(("explainer/", "shared/")) for name in files):
+    if any(not name.startswith(("explainer/", "shared/", "mg/")) for name in files):
         raise RuntimeError("无效运行时路径")
     engine, docs = native.entry(pkg)
     files["LICENSE"] = docs["LICENSE"]
@@ -206,6 +224,20 @@ def prepare(pkg, project, aspect):
         techniques = {k.removeprefix("technique/"): v for k, v in pkg["native"].items()
                       if k.startswith("technique/")}
         files["technique.json"] = json.dumps(techniques).encode()
+    elif engine == "mg-styles-15":
+        techniques = {k.removeprefix("technique/"): v for k, v in pkg["native"].items()
+                      if k.startswith("technique/")}
+        files["technique.json"] = json.dumps(techniques).encode()
+        html = pkg["component"]["html"]
+        if html:
+            demo_files = native.decode_files(techniques)
+            for name, data in demo_files.items():
+                if name in ("cues.json", "film.js", "CREDITS.txt"):
+                    files["mg/" + name] = data
+            source_aspect = "16:9"
+            _, scene, film = adapt(html, source_aspect, files)
+        else:
+            scene = native.mg_scene(aspect)
     else:
         html = pkg["component"]["html"]
         if engine == "huashu-motion":
@@ -243,6 +275,8 @@ def prepare(pkg, project, aspect):
               "guide": str(dest / "guide.json")}
     if ref:
         result["reference"] = str(ref)
+    elif engine == "mg-styles-15":
+        result["next"] = "先读 authoring/STYLE.md 的提示词与 authoring/template.md、authoring/rubric.md，在 scene.html 按 window.film = {duration, frame} 独立创作本片；有原例的卡可按需运行 technique 提取技术源码。"
     else:
         result["next"] = "先读 AGENTS.md、DIRECTOR.md，写项目 TREATMENT.md，再按需运行 technique。main.js 是待创作的空场景。"
     if source_aspect != aspect:

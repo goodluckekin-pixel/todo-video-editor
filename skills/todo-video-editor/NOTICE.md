@@ -1,6 +1,6 @@
 # 授权与引用 / Attribution
 
-> 本 Skill 不分发案例库、风格索引、截图、字体与关键实现源码；下文提到的 `visual-cases/`、`style-grammars/`、`visual-cases/cases/`、`visual-cases/shared/`、`style-grammars/styles/` 均存放在 Todo Studio 后端示例库 `backend/art-direction-library/`。轻量目录 JSON 与所选来源的原版风格说明、模板、创作指南和运行时通过 `scripts/art_direction.py` 经授权访问 `/api/v1/art-direction/*` 按需获取；目录缓存写入本机 `~/.openfilm/art-direction-index.json`，凭据不随包分发。
+> 本 Skill 不分发案例库、风格索引、截图、字体与关键实现源码；下文提到的 `visual-cases/`、`style-grammars/`、`mg-styles/`、`visual-cases/cases/`、`visual-cases/shared/`、`style-grammars/styles/`、`mg-styles/styles/`、`native/mg-styles-15/` 均存放在 Todo Studio 后端示例库 `backend/art-direction-library/`。轻量目录 JSON 与所选来源的原版风格说明、模板、创作指南和运行时通过 `scripts/art_direction.py` 经授权访问 `/api/v1/art-direction/*` 按需获取；目录缓存写入本机 `~/.openfilm/art-direction-index.json`，凭据不随包分发。
 
 本 skill（todo-video-editor）在创作规范和运行时上依赖 **OpenFilm** 项目，特此声明。
 
@@ -122,6 +122,36 @@ lemo-opuscar 采用 **MIT License**，版权与许可声明原文保留在后端
 MIT License
 
 Copyright (c) 2026 LemoLab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## 引用了 mg-styles-15（风格提示词与代码原例）
+
+后端按风格提供 **Vincentwei1021/mg-styles-15** 的 15 份原版风格提示词与评审标准，并只精选 2 个零外部重资产依赖的 demo 源码（`mg-01-flat-vector`、`mg-20-pixel`），另附上游创作指南与署名文件。未引入样片视频、乐器采样、字体文件、照片/纸张纹理与 Blender 工程。
+
+mg-styles-15 采用 **MIT License**，版权与许可声明原文保留在后端示例库 `mg-styles/LICENSE-mg-styles-15.txt` 与 `native/mg-styles-15/common/LICENSE`：
+
+```
+MIT License
+
+Copyright (c) 2026 Vincentwei1021
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

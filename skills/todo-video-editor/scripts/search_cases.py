@@ -82,7 +82,7 @@ def parse_scenes(value):
 
 
 def load_catalog():
-    """Read the cached backend catalog; return (case_cards, style_cards)."""
+    """Read the cached backend catalog; return (case_cards, style_cards, mg_cards)."""
     if not INDEX_FILE.is_file():
         raise SystemExit(
             f"未找到示例目录缓存 {INDEX_FILE}；"
@@ -95,7 +95,8 @@ def load_catalog():
     cards = data.get("cards", [])
     cases = [c for c in cards if c.get("kind", "case") == "case"]
     styles = [c for c in cards if c.get("kind") == "style-grammar"]
-    return cases, styles
+    mg_styles = [c for c in cards if c.get("kind") == "mg-style"]
+    return cases, styles, mg_styles
 
 
 def cues_for(card, facet):
@@ -135,13 +136,13 @@ def search(query, facet="all", limit=5, scene=None, engine=None):
         if re.search(pattern, query):
             phrases.update(related.split())
 
-    if facet == "style" or engine == "lemo-opuscar" or (not engine and query.startswith("lemo-")):
+    if (facet == "style" and not engine) or engine == "lemo-opuscar" or (not engine and query.startswith("lemo-")):
         if engine and engine != "lemo-opuscar":
             return []
         return search_styles(query, terms, phrases, limit, wanted=wanted)
 
     found = []
-    for card in load_catalog()[0]:
+    for card in load_catalog()[0] + load_catalog()[2]:
         cid = card.get("cardId", "")
         if engine and engine_for(cid) != engine:
             continue
@@ -187,7 +188,7 @@ def search(query, facet="all", limit=5, scene=None, engine=None):
         if not score:
             continue
         entry = {
-            "id": cid, "kind": "case", "name": card.get("name", ""),
+            "id": cid, "kind": card.get("kind", "case"), "name": card.get("name", ""),
             "clues": matches, "scenes": card.get("scenes", []),
             "delivery": card.get("delivery", ""),
             "engine": card.get("source") or engine_for(cid),

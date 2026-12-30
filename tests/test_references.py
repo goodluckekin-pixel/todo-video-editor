@@ -32,16 +32,18 @@ class ReferenceTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_cached_catalog_coverage(self):
-        case_cards, style_cards = cases.load_catalog()
+        case_cards, style_cards, mg_cards = cases.load_catalog()
         self.assertEqual(len(case_cards), 145)
         self.assertEqual(len(style_cards), 59)
-        self.assertEqual(len({c["cardId"] for c in case_cards + style_cards}), 204)
-        for card in case_cards + style_cards:
+        self.assertEqual(len(mg_cards), 15)
+        self.assertEqual(len({c["cardId"] for c in case_cards + style_cards + mg_cards}), 219)
+        for card in case_cards + style_cards + mg_cards:
             self.assertTrue(card.get("scenes") and card.get("delivery"))
             self.assertTrue(card.get("source") and card.get("sourcePath"))
             self.assertTrue(card.get("license"))
             for rewritten in ("grammar", "description", "codePath", "stylePath"):
                 self.assertNotIn(rewritten, card)
+        self.assertTrue(all(c["source"] == "mg-styles-15" for c in mg_cards))
 
     def test_queries_and_grammar_cards(self):
         for term, facet in (("空间缩放", "expression"), ("剪纸", "art"), ("口播", "expression")):

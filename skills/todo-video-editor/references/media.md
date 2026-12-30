@@ -65,7 +65,7 @@ python scripts/service.py get --project "C:/.../项目" tts --text "你好" --vo
 
 ### 把词级时间戳回填给原版 Skill
 
-原版三套 Skill 都以音频为时间基准，但它们不调用图度服务。生成正式配音后，用 `scripts/voice_timing.py` 把 `.words.json` 投影为对应原版格式：
+前三套原版 Skill 都以音频为时间基准，但它们不调用图度服务。生成正式配音后，用 `scripts/voice_timing.py` 把 `.words.json` 投影为对应原版格式（`mg-styles-15` 无词级回填规范，按真实配音时长与 VTT 校准 OpenFilm 时间轴）：
 
 ```bash
 python scripts/voice_timing.py "<项目>/assets/media/voice.words.json" \

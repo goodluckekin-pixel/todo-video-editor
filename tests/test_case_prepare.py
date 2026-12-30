@@ -11,6 +11,8 @@ sys.path.insert(0, str(ROOT / "skills/todo-video-editor/scripts"))
 import art_direction as art
 
 LIB = ROOT.parent / "todo-product-studio/backend/art-direction-library/visual-cases"
+ART_LIB = ROOT.parent / "todo-product-studio/backend/art-direction-library"
+MG_NATIVE = ART_LIB / "native/mg-styles-15"
 
 
 class CasePreparationTests(unittest.TestCase):
@@ -60,6 +62,55 @@ class CasePreparationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "保留已有"):
                 art.prepare(pkg, project, "16:9")
             self.assertEqual(scene.read_text(), "edited")
+
+    @staticmethod
+    def _mg_package(card):
+        native = {f.name: base64.b64encode(f.read_bytes()).decode()
+                  for f in (MG_NATIVE / "common").rglob("*") if f.is_file()}
+        native.update({f.relative_to(MG_NATIVE / "cases" / card).as_posix():
+                       base64.b64encode(f.read_bytes()).decode()
+                       for f in (MG_NATIVE / "cases" / card).rglob("*") if f.is_file()})
+        demo = ART_LIB / "mg-styles/cases" / card / "demo/index.html"
+        return {"engine": "mg-styles-15", "spec": {"cardId": card, "kind": "mg-style"},
+                "native": native, "files": {},
+                "component": {"html": demo.read_text(encoding="utf8") if demo.is_file() else ""}}
+
+    @unittest.skipUnless(MG_NATIVE.is_dir(), "requires backend mg-styles library")
+    def test_mg_style_prepare(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(art, "SETTINGS_FILE", root / "providers.json"):
+                pkg = self._mg_package("mg-01-flat-vector")
+                project = root / "demo"
+                result = art.prepare(pkg, project, "16:9")
+                self.assertEqual(result["mode"], "mg-styles-15")
+                self.assertIn("reference", result)
+                self.assertTrue((Path(result["reference"]) / "film.html").is_file())
+                self.assertTrue(Path(result["style"]).is_file())
+                self.assertTrue(Path(result["read"]).is_file())
+                scene = Path(result["editable"]).read_text(encoding="utf8")
+                self.assertIn('data-aspect="16:9"', scene)
+                self.assertIn("./mg/cues.json", scene)
+                self.assertIn("await window.renderAt(t)", scene)
+                self.assertTrue((project / "assets/art-direction/mg-01-flat-vector/mg/cues.json").is_file())
+                technique = art.native.technique(project, "mg-01-flat-vector")
+                self.assertTrue(Path(technique["read"]).is_file())
+
+                pkg = self._mg_package("mg-20-pixel")
+                result = art.prepare(pkg, root / "pixel", "16:9")
+                self.assertIn("./mg/film.js", Path(result["editable"]).read_text(encoding="utf8"))
+
+                pkg = self._mg_package("mg-09-bauhaus")
+                result = art.prepare(pkg, root / "bauhaus", "9:16")
+                self.assertNotIn("reference", result)
+                self.assertIn("authoring/STYLE.md", result["next"])
+                self.assertIn("window.film", Path(result["editable"]).read_text(encoding="utf8"))
+                with self.assertRaisesRegex(RuntimeError, "没有可提取"):
+                    art.native.technique(root / "bauhaus", "mg-09-bauhaus")
+
+                pkg["files"] = {"evil/script.js": ""}
+                with self.assertRaisesRegex(RuntimeError, "路径"):
+                    art.prepare(pkg, root / "rejected", "16:9")
 
     @unittest.skipUnless(LIB.is_dir(), "requires backend case library")
     def test_real_case_entrypoints(self):

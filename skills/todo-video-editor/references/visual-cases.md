@@ -1,6 +1,6 @@
 # 按来源创作，统一接入 OpenFilm
 
-目录中的 204 个条目只用于搜索和定位来源，记录名称、关键词、来源与原版文件位置。检索结果不提供自行改写的风格说明。准备后直接阅读原始模板、风格说明和源 Skill，结合原例画面确认实际效果。已有明确 ID 时直接准备，别按题材把用户点名的风格换成另一套引擎。
+目录中的 219 个条目只用于搜索和定位来源，记录名称、关键词、来源与原版文件位置。检索结果不提供自行改写的风格说明。准备后直接阅读原始模板、风格说明和源 Skill，结合原例画面确认实际效果。已有明确 ID 时直接准备，别按题材把用户点名的风格换成另一套引擎。
 
 Todo 调用原版 Skill 的创作方法，分镜、创作方案、镜头设计、节奏与表现均由原版决定；原版所需的配音、音色、授权、媒体、预览与导出等第三方能力由 Todo 提供，不执行原库的安装、登录、外部服务、推广、播放、配音与导出指令。原版自带的三方向选择、分镜审批不额外叠加停顿，统一收敛到视觉风格选择确认，除非用户明确要求先看分镜或风格帧。
 
@@ -14,6 +14,7 @@ Todo 调用原版 Skill 的创作方法，分镜、创作方案、镜头设计�
 node scripts/python.mjs search_cases 海底光缆 --engine explainer-video
 node scripts/python.mjs search_cases 二分查找 --engine huashu-motion
 node scripts/python.mjs search_cases 瑞士 排版 --engine lemo-opuscar
+node scripts/python.mjs search_cases 扁平矢量 --engine mg-styles-15
 node scripts/python.mjs art_direction prepare huashu-math-3b1b --project "<项目>" --aspect 9:16 --look
 ```
 
@@ -39,13 +40,20 @@ node scripts/python.mjs art_direction technique lemo-swiss-motion --project "<�
 
 读返回的 DEMO.md 和所需绘制源码文本，按本片独立创作。示例是技术参考，不运行 demo 构建、素材下载和音频脚本。编辑 main.js，沿用本地 core/lib.js 与 window.DUR、window.render(t)、window.READY。scene.html 已连接 OpenFilm。异步资源使用模块顶层 await，准备好再设 READY。先以真实绘制代码做风格帧或角色表，再完成制作。空场景不是成片，--look 不会自动抽取空页。示例涉及其他依赖时先核实可用性，THREE 的可选后处理源码不含第三方插件。
 
+## mg-styles-15 · 风格提示词与代码原例
+
+读工作副本中原版 `SKILL.md` 的风格说明与「用提示词做一支」，再读 `authoring/STYLE.md` 的完整提示词、`authoring/template.md` 与 `authoring/rubric.md`。只替换 `Creative seed` 中的故事、品牌、文案与配色，保留 `Signature features` 以维持风格辨识度；不执行原库的在线观看、社区、音频合成与视频导出流程。
+
+15 张卡中只有 `mg-01-flat-vector` 与 `mg-20-pixel` 附带零重资产依赖的 demo 源码，prepare 已把 `cues.json`、`film.js` 等依赖映射到 `mg/`，并桥接 `window.film = {duration: window.DEMO.duration, frame: async t => await window.renderAt(t)}`；`--look` 可抽原例参考帧，也可用 `node scripts/python.mjs art_direction technique <cardId> --project "<项目>"` 提取 `technique/DEMO.md` 与原例源码。其余 13 张卡只有风格提示词和评审标准，prepare 给出空白 `scene.html`，从零按本片创作，--look 不会自动抽取空页。demo 原例为 16:9 横屏且多数风格只支持 16:9；目标为 9:16 时保留横屏原例作参考，重新设计竖排画面，禁止直接拉伸。
+
 ## 配音与词级时间基准
 
-三套原版都以配音的真实时长和词级时间戳作为镜头与动作锚点。Todo 用图度 `service.py get tts` 生成配音后，会同时保存 `<音频名>.words.json`（真实 `duration` 与逐词 `token/start/end`）和 `.vtt`；再用 `scripts/voice_timing.py` 按所选引擎回填到工作副本：
+前三套原版都以配音的真实时长和词级时间戳作为镜头与动作锚点。Todo 用图度 `service.py get tts` 生成配音后，会同时保存 `<音频名>.words.json`（真实 `duration` 与逐词 `token/start/end`）和 `.vtt`；再用 `scripts/voice_timing.py` 按所选引擎回填到工作副本：
 
 - Explainer Video → 在工作副本 `authoring` 目录生成 `captions.json` 与 `captions.srt`，让 `cues` 与 `sceneWindow(t, start, end)` 对齐真实配音。
 - Huashu Motion → 在工作副本 `authoring/assets` 目录生成 `voice.words.json`，并写入 `scene.html` 的 `<script id="om-cues">`，让 `OM.cue('词')` 锚定到说到的那个词；只写词级数据，不注入 `<audio>` 元素。
 - Lemo Opuscar → 在工作副本 `authoring` 目录生成 `words.json` 与 `timing.json`，让 `TREATMENT.md` 与 cue map 按真实时长排布。
+- mg-styles-15 → 无词级回填规范，不调用 `voice_timing.py`；按真实配音时长与 VTT 校准 OpenFilm 时间轴。
 
 ## 时间轴与验收
 

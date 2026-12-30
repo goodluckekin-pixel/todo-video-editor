@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-ENGINES = ("huashu-motion", "explainer-video", "lemo-opuscar")
+ENGINES = ("huashu-motion", "explainer-video", "lemo-opuscar", "mg-styles-15")
 
 
 def engine_for(card):
@@ -12,6 +12,8 @@ def engine_for(card):
         return "huashu-motion"
     if card.startswith("lemo-"):
         return "lemo-opuscar"
+    if card.startswith("mg-"):
+        return "mg-styles-15"
     return "explainer-video"
 
 
@@ -51,6 +53,8 @@ def entry(pkg):
         if not original:
             raise RuntimeError("原生创作包缺少原版 STYLE.md")
         docs["STYLE.md"] = original
+    if engine == "mg-styles-15" and not docs.get("rubric.md"):
+        raise RuntimeError("mg-styles 原生包缺少评审标准")
     return engine, docs
 
 
@@ -117,14 +121,42 @@ window.film = {{duration:window.DUR, frame:t=>window.render(t)}};
 </script></body></html>"""
 
 
+def mg_scene(aspect):
+    """Start an original MG scene from the upstream style prompt, never a demo timeline."""
+    w, h = (1080, 1920) if aspect == "9:16" else (1920, 1080)
+    return f"""<!doctype html><html data-aspect="{aspect}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width={w}, height={h}">
+<style>body{{margin:0;overflow:hidden}}canvas{{display:block;width:100vw;height:100vh}}</style></head>
+<body><canvas id="c" width="{w}" height="{h}"></canvas>
+<script type="module">
+// Author the new film from authoring/STYLE.md (Creative seed + Signature features)
+// and authoring/rubric.md. No bundled runtime: author directly with SVG / Canvas / WebGL.
+// Keep frame(t) a pure function of t; no audio or captions in this page.
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+window.DUR = 10;
+window.film = {{
+  duration: window.DUR,
+  async frame(t) {{
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Replace this blank drawing with your style frame and motion.
+  }}
+}};
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>"""
+
+
 def technique(project, card):
-    if not re.fullmatch("lemo-[a-z0-9_-]+", card):
-        raise RuntimeError("仅 Lemo 提供创作方案后的技术参考")
+    mg = card.startswith("mg-")
+    if not re.fullmatch("(?:lemo|mg)-[a-z0-9_-]+", card):
+        raise RuntimeError("仅 Lemo 与 mg-styles 提供技术参考")
     project = Path(project).resolve()
-    if not (project / "TREATMENT.md").read_text("utf8").strip():
+    if not mg and not (project / "TREATMENT.md").read_text("utf8").strip():
         raise RuntimeError("请先写本片的 TREATMENT.md")
     folder = project / "assets/art-direction" / card
     archive = json.loads((folder / "technique.json").read_text("utf8"))
+    if not archive:
+        raise RuntimeError("该卡没有可提取的原例技术源码")
     dest = folder / "technique"
     if not dest.resolve().is_relative_to(project):
         raise RuntimeError("超出项目范围")

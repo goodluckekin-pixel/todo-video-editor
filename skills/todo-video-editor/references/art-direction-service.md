@@ -17,7 +17,7 @@
 路径相对于本 Skill 根目录；也可用 `node scripts/python.mjs art_direction <命令>`。
 
 ```bash
-# 1) 首次/目录更新时，授权拉取后端轻量目录 JSON（204 个来源，写入 ~/.openfilm/art-direction-index.json）
+# 1) 首次/目录更新时，授权拉取后端轻量目录 JSON（219 个来源，写入 ~/.openfilm/art-direction-index.json）
 node scripts/python.mjs art_direction index
 # --brief 保留兼容；--no-cache 只打印不落盘；--out 指定缓存路径
 
@@ -45,9 +45,9 @@ node scripts/python.mjs art_direction validate <cardId> --file "<项目>/s1.html
 
 ## 缓存与离线降级
 
-- 目录缓存默认位于 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）。只要缓存存在，`search_cases.py` 可离线检索 204 个来源的名称、分类、`scenes`、`delivery`、来源与原版文件位置；`index` 命令拉取到新目录时会覆盖缓存。
+- 目录缓存默认位于 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）。只要缓存存在，`search_cases.py` 可离线检索 219 个来源的名称、分类、`scenes`、`delivery`、来源与原版文件位置；`index` 命令拉取到新目录时会覆盖缓存。
 - 后端不可达、未授权或本机无缓存时：跳过目录检索，按 OpenFilm 原生规范自主实现；此时**不得声称已复用具体组件**，并在交付说明中注明未连接美术指导服务。
 
 ## 许可与边界
 
-示例库来源为 explainer-video（MIT）、huashu-motion（MIT）与 lemo-opuscar（MIT，Copyright 2026 LemoLab），逐卡署名见 `provenance.license` 与 `NOTICE.md`。Huashu 模板所需的 OFL 字体保留许可。Lemo 仅提供创作资料与示例技术文本，不带样片、静帧、第三方媒体、配音及配乐。
+示例库来源为 explainer-video（MIT）、huashu-motion（MIT）、lemo-opuscar（MIT，Copyright 2026 LemoLab）与 mg-styles-15（MIT，Copyright 2026 Vincentwei1021），逐卡署名见 `provenance.license` 与 `NOTICE.md`。Huashu 模板所需的 OFL 字体保留许可。Lemo 仅提供创作资料与示例技术文本；mg-styles-15 仅提供风格提示词、评审标准与 2 个零重资产依赖的 demo 源码，不带样片、静帧、第三方媒体、配音及配乐。

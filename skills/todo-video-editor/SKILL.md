@@ -1,7 +1,7 @@
 ---
 name: todo-video-editor
-description: "使用 OpenFilm 创建、剪辑、预览和管理视频。按用户指定或选定的风格调用 Explainer Video、Huashu Motion 或 Lemo Opuscar 的原生创作流程，统一接入图度媒体、时间轴和导出。新片先确认主题、比例、受众和风格，音色按需试听。"
-version: "0.5.5"
+description: "使用 OpenFilm 创建、剪辑、预览和管理视频。按用户指定或选定的风格调用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，统一接入图度媒体、时间轴和导出。新片先确认主题、比例、受众和风格，音色按需试听。"
+version: "0.5.6"
 ---
 
 # Todo Video Editor
@@ -12,7 +12,7 @@ version: "0.5.5"
 
 - **必须遵守** 用户明确要求、确认与授权流程、OpenFilm 工程规范、安全保护和真实验收要求。下文艺术建议不能覆盖这些约束。
 - **质量目标** 以观众能否理解、感受和辨认作品的表达来判断完成度。保留为叙事服务的极简、失衡、跳帧、变形、静默或风格突变。技术复杂度、装饰数量和参考数量均不代表质量。
-- **调用原版 Skill，Todo 提供能力**：分镜、创作方案、镜头设计、节奏、表现与画面验收标准由对应原版 Skill 决定；Todo 负责需求、授权、目录检索、媒体、配音与词级时间戳、OpenFilm 适配、预览与导出。目录只用来定位来源，不改写原版的创作方法。用户指定来源优先，不默认混用三套规则。
+- **调用原版 Skill，Todo 提供能力**：分镜、创作方案、镜头设计、节奏、表现与画面验收标准由对应原版 Skill 决定；Todo 负责需求、授权、目录检索、媒体、配音与词级时间戳、OpenFilm 适配、预览与导出。目录只用来定位来源，不改写原版的创作方法。用户指定来源优先，不默认混用四套规则。
 - **原版第三方能力由 Todo 提供**：原版 Skill 所需的配音、音色、授权、媒体素材、预览与导出，不执行原库的安装、登录、外部服务、推广、播放、配音与导出指令，改用图度 Studio Gateway、授权目录服务和 OpenFilm 原生预览/时间轴。平台规范、安全、许可和用户要求始终优先。
 - **原版差异边界**：选中的原版案例只提供它实际具备的效果，未必满足用户提出的每一项材质、笔触或运动要求。先对照原版说明、模板与画面识别差异，再按用户要求扩展；如实说明哪些来自原版、哪些是本次扩展，不得把扩展效果说成原版自带。
 - **确认节点收敛**：常规流程只在「视觉风格选择」停下等待用户确认；原版 Skill 自带的三方向选择、分镜审批等停顿不额外叠加，除非用户明确要求先看分镜或风格帧。
@@ -138,7 +138,7 @@ python scripts/service.py skill cut     # 涉及时间线时
 node scripts/python.mjs art_direction prepare <cardId> --project "<项目>" --aspect 9:16 --look
 ```
 
-横屏用 16:9。按[来源指南](references/visual-cases.md)阅读 `read` 指向的原版创作入口和 `style` 指向的原版说明书或模板，并对照原例画面确认实际效果。Lemo 从创作方案开始，不渲染空白页。已准备时直接沿用本项目的 `authoring` 和工作副本。
+横屏用 16:9。按[来源指南](references/visual-cases.md)阅读 `read` 指向的原版创作入口和 `style` 指向的原版说明书或模板，并对照原例画面确认实际效果。Lemo 从创作方案开始，不渲染空白页；mg-styles-15 按风格提示词与评审标准独立创作，有原例的卡可抽帧对照。已准备时直接沿用本项目的 `authoring` 和工作副本。
 
 ### 4.7 原生引擎创作 + OpenFilm 适配
 
@@ -157,6 +157,7 @@ python scripts/voice_timing.py "<项目>/assets/media/voice.words.json" \
   - `huashu-motion` → `authoring/assets/voice.words.json` + `scene.html` 的 `<script id="om-cues">`，供 `OM.cue('词')` 把动作锚定到说到的那个词；只注入词级数据，**不注入 `<audio>` 元素**，声音仍由 OpenFilm 时间轴承载。
   - `lemo-opuscar` → `authoring/words.json` + `timing.json`，`TREATMENT.md` 与 cue map 按真实 `duration` 排布。
   - Lemo 若需按台词分组，追加 `--line-ids <id1> <id2> ...`；原版演示构建、素材下载与音频脚本不执行。
+  - `mg-styles-15` 无词级回填规范，不调用 `voice_timing.py`；配音完成后按真实音频时长与 VTT 校准 OpenFilm 时间轴，不用计划时长冒充真实时长。
   - 回填后按真实音频时长与 VTT 校准 OpenFilm 时间轴，不用计划时长冒充真实时长。
 - **OpenFilm 适配**：原生工作副本内完成最能检验效果的镜头或风格帧，再扩展全片；与原生指南、原例或已确认风格帧对照质感、视觉重点与动作表达，保留有意的差异。技术自检遵守 4.2。只有授权上传指定镜头 HTML 时才用 `node scripts/python.mjs art_direction validate <cardId> --file "<镜头>"`，该命令只检查部分代码约束。
 - **代表镜头先行**：复杂项目先按 [关键镜头验证](references/visual-review.md) 试做最能暴露难点的片段。先明确观众应看见的变化，在实际景别下验证。若承诺让人进入场景，试片应能看出观察位置和尺度，只有图标沿线移动时先检查是否兑现。人物看意图、支撑和接触，科普看相对位置、数值、单位与结论。若关键动作只能靠旁白或残影推断，先修正再推广。无需新确认，不展示中间页。

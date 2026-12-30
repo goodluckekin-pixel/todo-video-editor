@@ -23,6 +23,8 @@ def source_for(card_id):
         return "huashu-motion"
     if card_id.startswith("lemo-"):
         return "lemo-opuscar"
+    if card_id.startswith("mg-"):
+        return "mg-styles-15"
     return "explainer-video"
 
 
@@ -31,6 +33,8 @@ def source_path_for(card_id):
         return "templates/" + card_id.removeprefix("huashu-") + "/template.json"
     if card_id.startswith("lemo-"):
         return "styles/" + card_id.removeprefix("lemo-") + "/STYLE.md"
+    if card_id.startswith("mg-"):
+        return "prompts/" + card_id.removeprefix("mg-") + ".md"
     return "styles/" + card_id + "/STYLE.md"
 
 
@@ -40,7 +44,8 @@ def backend_index(lib=None, brief=False):
     cards = []
     cats, scenes, deliveries = set(), set(), set()
     for rel, kind in (("visual-cases/INDEX.json", "case"),
-                      ("style-grammars/INDEX.json", "style-grammar")):
+                      ("style-grammars/INDEX.json", "style-grammar"),
+                      ("mg-styles/INDEX.json", "mg-style")):
         raw = json.loads((lib / rel).read_text(encoding="utf-8"))
         for row in raw["cases"]:
             card = {
