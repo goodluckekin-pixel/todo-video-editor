@@ -256,22 +256,16 @@ class ArtDirectionServiceTests(unittest.TestCase):
 
     def test_skill_main_chain_uses_backend_package(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        search = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
-        options = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
-        prepare = skill.split("### 4.6 ")[1].split("### 4.7 ")[0]
-        creation = skill.split("### 4.7 ")[1].split("### 4.8 ")[0]
-        review = skill.split("### 4.8 ")[1].split("## 5.")[0]
-        self.assertIn("art_direction index", search)
-        self.assertIn("art_direction.py resolve", search)
-        self.assertIn("内部筛选", options)
-        self.assertIn("art_direction prepare <cardId>", prepare)
-        self.assertIn("一个来源主导", creation)
+        selection = skill.split("## 2. ")[1].split("## 3. ")[0]
+        creation = skill.split("## 3. ")[1].split("## 4. ")[0]
+        self.assertIn("art_direction index", selection)
+        self.assertIn("art_direction resolve", selection)
+        self.assertIn("art_direction prepare <cardId>", creation)
+        self.assertIn("`read`", creation)
+        self.assertIn("`style`", creation)
+        self.assertIn("`guide`", creation)
         self.assertIn("voice_timing.py", creation)
-        self.assertIn("节奏、信息密度随题材变化", creation)
-        self.assertIn("授权上传指定镜头 HTML", creation)
-        self.assertIn("art_direction validate <cardId>", creation)
-        self.assertNotIn("### 4.3 确认节点一：分镜文稿", skill)
-        self.assertNotIn("### 4.4 智能视觉决策", skill)
+        self.assertIn("原版自带的确认节点照原版执行", creation)
 
     def test_client_http_contract(self):
         import http.server
@@ -370,75 +364,57 @@ class ArtDirectionServiceTests(unittest.TestCase):
 
 
 class SkillContractTests(unittest.TestCase):
-    def test_candidates_can_be_shown_with_missing_audience(self):
+    def test_minimal_four_step_flow(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        intake = skill.split("### 4.1 ")[1].split("### 4.2 ")[0]
-        lookup = skill.split("### 4.3 ")[1].split("### 4.4 ")[0]
-        selection = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
-        self.assertIn("同一轮先用已知主题和偏好检索", intake)
-        self.assertIn("一次回答缺失信息和风格选择", intake)
-        self.assertIn("不得创建项目", intake)
-        self.assertIn("已有目录缓存", lookup)
-        self.assertIn("不得虚构案例 ID", lookup)
-        self.assertIn("无需重复展示或再次确认", selection)
-
-    def test_skill_hooks_present_and_minimal(self):
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for token in ("references/visual-cases.md", "references/art-direction-service.md",
-                      "一个来源主导", "创作自由", "调用原版 Skill，Todo 提供能力",
-                      "主题、受众、难度或用途词", "是否需要提供 2～3 个音色试听",
-                      "直接由 AI", "### 4.4 确认节点：视觉风格选择",
-                      "### 4.5 音色试听", "### 4.7 原生引擎创作 + OpenFilm 适配",
-                      "### 4.8 抽帧验收", "### 4.9 Studio 预览交付"):
-            self.assertIn(token, skill)
+        headings = [line.strip() for line in skill.splitlines() if line.startswith("## ")]
+        self.assertEqual(headings, [
+            "## 1. 检查环境", "## 2. 选定风格（唯一确认点）",
+            "## 3. 严格按所选实例库的技能执行", "## 4. 交付",
+            "## 底线", "## 授权与引用",
+        ])
+        env = skill.split("## 1. ")[1].split("## 2. ")[0]
+        selection = skill.split("## 2. ")[1].split("## 3. ")[0]
+        creation = skill.split("## 3. ")[1].split("## 4. ")[0]
+        delivery = skill.split("## 4. ")[1].split("## 底线")[0]
+        self.assertIn("service.py doctor", env)
+        self.assertIn("service.py skill film", env)
+        self.assertIn("art_direction index", selection)
+        self.assertIn("search_cases", selection)
+        self.assertIn("art_direction resolve", selection)
+        self.assertIn("不虚构卡片 ID", selection)
+        self.assertIn("art_direction prepare <cardId>", creation)
+        self.assertIn("`read`", creation)
+        self.assertIn("`style`", creation)
+        self.assertIn("原版自带的确认节点照原版执行", creation)
+        self.assertIn("voice_timing.py", creation)
+        self.assertIn("preview.py look", delivery)
+        self.assertIn("preview.py studio", delivery)
+        self.assertIn("preview.py render", delivery)
         self.assertNotIn("visual-cases/INDEX.json", skill)
         self.assertNotIn("style-grammars/INDEX.json", skill)
 
-    def test_art_direction_and_delivery_contract(self):
+    def test_no_todo_authored_creation_guides(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        options = skill.split("### 4.4 ")[1].split("### 4.5 ")[0]
-        creation = skill.split("### 4.7 ")[1].split("### 4.8 ")[0]
-        review = skill.split("### 4.8 ")[1].split("## 5.")[0]
-        self.assertIn("references/art-direction.md", creation)
-        self.assertIn("可跳过检索", skill)
-        self.assertIn("内部筛选", options)
-        self.assertIn("最多 5 个", options)
-        self.assertIn("不截断到 3 个", options)
-        self.assertIn("跳过条件", options)
-        self.assertIn("词级时间戳回填", creation)
-        self.assertIn("voice_timing.py", creation)
-        self.assertIn("声音与词级核对", review)
-        guide = (SKILL / "references/art-direction.md").read_text(encoding="utf-8")
-        self.assertIn("visual-cases.md", guide)
-        cases = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
-        self.assertIn("Explainer Video", cases)
-        self.assertIn("TREATMENT.md", cases)
-        self.assertIn("voice_timing.py", cases)
-        self.assertNotIn("即使已有基础实现也要查", skill)
+        docs = {p.name for p in (SKILL / "references").glob("*.md")}
+        self.assertEqual(docs, {"onboarding.md", "runtime.md", "performance.md",
+                                "art-direction-service.md", "media.md", "preview.md"})
+        for authored in ("visual-cases", "art-direction", "directing", "sound-design",
+                         "motion-design", "motion-language-library", "huashu-directing",
+                         "huashu-talking-head", "character-animation", "animation-library",
+                         "visual-review"):
+            self.assertNotIn(f"references/{authored}.md", skill)
+        self.assertIn("不另立创作规则", skill)
+        self.assertIn("不混用其他来源", skill)
+        self.assertIn("safe-delete", skill)
+        self.assertIn("PREVIEW_URL", skill)
+        for rule in ("五种破法", "1.5s", "禁止创造库外风格"):
+            self.assertNotIn(rule, skill)
 
-    def test_reference_doc_contract(self):
-        doc = (SKILL / "references" / "visual-cases.md").read_text(encoding="utf-8")
-        for token in ("art_direction.py index",  "frame(t)",
-                      "preserveDrawingBuffer", "HUD", "安全区", "没有合适候选",
-                      "scene.html", "template.json"):
-            self.assertIn(token, doc)
-        self.assertNotIn("facets.json", doc)
-        self.assertNotIn("## 扩展案例库", doc)
+    def test_reference_links_resolve(self):
         # Every relative markdown link in the bundled skill resolves.
-        for md in (SKILL / "references").glob("*.md"):
+        for md in [SKILL / "SKILL.md", *(SKILL / "references").glob("*.md")]:
             for rel in re.findall(r"\]\((?!https?://)([^)#]+)", md.read_text(encoding="utf-8")):
                 self.assertTrue((md.parent / rel).exists(), f"{md.name}: {rel}")
-
-    def test_native_routing_and_timing(self):
-        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        guide = (SKILL / "references/visual-cases.md").read_text(encoding="utf-8")
-        for token in ["explainer-video", "huashu-motion", "lemo-opuscar", "mg-styles-15",
-                      "resolveScene", "clip-spec", "TREATMENT.md", "window.render(t)",
-                      "window.renderAt(t)", "许可"]:
-            self.assertIn(token, guide)
-        for rule in ["五种破法", "1.5s", "禁止创造库外风格"]:
-            self.assertNotIn(rule, text)
-        self.assertIn("连续区间", guide)
 
 
 if __name__ == "__main__":

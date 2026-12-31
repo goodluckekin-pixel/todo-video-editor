@@ -21,8 +21,8 @@ FILE_LIMIT = 500
 META = """display_name: "土豆视频编辑"
 display_name_en: "Tudou Video Editor"
 author: "土豆"
-description_zh: "用自然语言创作和剪辑视频，按内容信息形状经授权拉取后端 219 套库内设计语法目录缓存并选定风格，再取得美术指导包使用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，落地分镜、配音与 OpenFilm 预览。"
-description_en: "Create and edit videos with OpenFilm. Fetch the authenticated catalog of 219 backend design grammars, obtain an art-direction package, adapt it to your content, plan shots and preview the result."
+description_zh: "用自然语言创作和剪辑视频：检查环境，经授权拉取后端 219 套库内设计语法目录缓存并选定风格，再取得原版资料包严格按所选原版技能创作，提供媒体、配音、时间轴与 OpenFilm 预览。"
+description_en: "Create and edit videos with OpenFilm. Check the environment, fetch the authenticated catalog of 219 backend design grammars, pick a style, then strictly follow the selected native skill with media, TTS, timeline and preview support."
 examples_zh:
   - "给普通观众做一支竖屏科普动画，讲一条消息怎样跨越大洋。"
   - "打开最近的视频项目，检查镜头衔接和字幕。"
@@ -36,25 +36,25 @@ USAGE_NOTICE = """## 使用条件与授权说明（使用前必读）
 - **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成，以及设计语法目录与美术指导包查询，均由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
 - **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
 - **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
-- **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
+- **费用与额度**：本地检查、预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
 - **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 219 张库内卡。
 """
 
 README = """# 土豆视频编辑（todo-video-editor）
 
-用自然语言策划、制作、剪辑和预览动画短片：基于 OpenFilm 原生规范，经授权拉取后端 219 张库内设计语法目录缓存、取得美术指导包使用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，提供本地预览与渲染，以及可选的在线媒体生成能力。
+用自然语言策划、制作、剪辑和预览动画短片：检查环境并从实例库经授权拉取后端 219 张库内设计语法目录缓存，选定风格后取得原版资料包，严格按所选原版技能（Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15）创作，提供媒体、配音、时间轴、本地预览与渲染，以及可选的在线媒体生成能力。
 
 ## 使用条件与授权说明（使用前必读）
 
 - **服务提供方**：本地视频制作依赖 OpenFilm（MIT）；在线图片、视频、配音、音乐、音效、语音转写等媒体生成，以及设计语法目录与美术指导包查询，均由 Todo Studio（`https://api.chutuhao.com`，提供方：土豆 / chutuhao.com）提供，并非 OpenFilm 官方服务。
 - **用途**：仅用于按用户指令生成当前视频项目所需的媒体素材与音色列表，以及按已选库内设计语法卡读取创作指南、模板、对应运行时与许可。仅经授权时上传指定镜头 HTML 做基础校验；不读取无关个人文件，不截取对话内容。
 - **授权方式**：首次使用在线媒体服务时，由用户本人在浏览器完成设备授权确认；凭据仅保存在本机 `~/.openfilm/providers.json`，不随本技能包分发，也不上传。用户可删除本机对应凭据或联系服务提供方撤销授权。已授权范围内的凭据到期续期在本机完成，不代替用户发起新的授权。美术指导接口（`/api/v1/art-direction/*`）**全部需要授权**，客户端在请求头携带 `Authorization: Bearer <token>`，凭据优先取环境变量 `ART_DIRECTION_TOKEN`，否则读取本机 OpenFilm `providers.json` 的 `keys.platform`；首次调用前会向用户说明上述提供方、用途、费用与限制并征得确认，401/403 时提示用户本人重新运行 `service.py login` 或设置 token，不代为发起新的授权。用户不愿使用时只按 OpenFilm 原生规范自主实现，不声称已复用库内组件。
-- **费用与额度**：分镜设计、本地预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
+- **费用与额度**：本地检查、预览与渲染不联网、不消耗额度；美术指导目录、选型、指导包与校验为只读查询，不消耗媒体生成额度；在线媒体生成可能消耗账号额度或产生费用，由用户账号承担。涉及付费或额度的操作前会予以说明，并须在用户确认范围内执行。本技能包不含任何账号、密钥或预付额度。
 - **主要限制**：需本机安装 OpenFilm CLI、Node.js 22.18+、Python 3.10+ 与 ffmpeg；首次环境修复会下载 Node、FFmpeg 与绘图浏览器（约 100 MB）。本市场版**不含案例库与设计语法索引文件**，目录 JSON 需经授权调用 `GET /api/v1/art-direction/index` 拉取并缓存到本机 `~/.openfilm/art-direction-index.json`（可由 `ART_DIRECTION_INDEX` 覆盖）；选定 `cardId` 后再经授权获取完整美术指导包。完整示例库存放在 Todo Studio 后端，更新示例库无需重新发布本 Skill；不含截图参考、第三方字体与大位图素材。美术指导服务地址可通过环境变量 `ART_DIRECTION_API` 指向自建后端，返回风格严格限定在后端 219 张库内卡。
 
 ## 使用方式
 
-安装后在对话中说明视频主题、受众与时长即可开始；也可以先问「帮助」查看示例，或让技能打开已有项目。详细工作流见 `SKILL.md`，运行环境见 `references/runtime.md`。
+安装后在对话中说明视频主题、比例与受众即可开始：先检查环境、从实例库选定风格，再严格按所选原版技能创作；也可以先问「帮助」查看示例，或让技能打开已有项目。详细工作流见 `SKILL.md`，运行环境见 `references/runtime.md`。
 
 ## 版本与更新
 
@@ -91,7 +91,7 @@ def stage(dest):
     # library lives on todo-product-studio; the catalog is fetched at runtime
     # via the authenticated /index endpoint and cached on the user's machine.
     for pattern in ("SKILL.md", "NOTICE.md", "openfilm.json", "scripts/*.py",
-                    "scripts/*.mjs", "references/*.md", "animation-library/*.mjs"):
+                    "scripts/*.mjs", "references/*.md"):
         for src in SOURCE.glob(pattern):
             target = dest / src.relative_to(SOURCE)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -132,24 +132,15 @@ def adapt_docs(dest):
     text = replace(read(p), "name: "+NAME+"\n", "name: "+NAME+"\n"+META)
     # The four sources are retrieved by prepare from the authenticated backend.
     # They are source identifiers, not local skill dependencies in this package.
-    for old, new in (("Explainer Video", "explainer-video"),
-                     ("Huashu Motion", "huashu-motion"),
-                     ("Lemo Opuscar", "lemo-opuscar")):
-        text = text.replace(old, new)
-    text = text.replace("原版 Skill", "所选来源的创作指南")
-    text = text.replace("# Todo Video Editor", "# 土豆视频编辑").replace("图度配音","配音")
-    text = text.replace("图度 Studio Gateway","Todo Studio Gateway").replace("图度设备授权","设备授权")
-    text = text.replace("复用Todo Studio Gateway", "复用 Todo Studio Gateway")
-    text = section(text, "- 每个新会话首次实际使用", "- 用户刚安装或更新", "- 此版本由 WorkBuddy 技能市场管理更新。需要更新时请使用市场入口，勿用完整版安装器覆盖。")
-    text = replace(text, "# 土豆视频编辑\n\n## 1. 核心职责与边界",
-        "# 土豆视频编辑\n\n"+USAGE_NOTICE+"\n## 1. 核心职责与边界")
+    text = text.replace("# Todo Video Editor", "# 土豆视频编辑").replace("图度配音", "配音")
+    text = text.replace("图度 Studio Gateway", "Todo Studio Gateway").replace("图度设备授权", "设备授权")
+    text = text.replace("[图度 Gateway]", "[媒体 Gateway]").replace("图度 Gateway", "媒体 Gateway")
+    text = replace(text, "# 未登录时设备授权", "# 未登录时由用户本人完成设备授权")
     text = replace(text,
-        "- 登录直接使用设备授权；不要求配置地址、key、provider 或写死模型。",
-        "- 登录由用户本人通过设备授权在浏览器确认；不要求配置地址、key、provider 或写死模型，不自动代为授权。")
-    text = text.replace("## 1. 核心职责与边界", "本包无需安装其他本地技能。选定来源后，prepare 经授权从 Todo Studio 获取对应创作指南、模板和运行时。\n\n## 1. 核心职责与边界", 1)
-    text = replace(text,
-        "（1）设备授权登录页（仅 `cmd_login` 的 `webbrowser.open`）",
-        "（1）用户主动执行 `service.py login` 时的设备授权登录页（仅 `cmd_login` 的 `webbrowser.open`）")
+        "首次使用执行 `update --auto` 静默检查更新，发现新版只提醒、不阻塞任务。",
+        "本版本由 WorkBuddy 技能市场管理更新，需要时请使用市场入口。")
+    text = replace(text, "# 土豆视频编辑\n\n只做一件事：",
+        "# 土豆视频编辑\n\n"+USAGE_NOTICE+"\n本包无需安装其他本地技能；选定来源后，prepare 经授权从 Todo Studio 获取对应原版资料、模板与运行时。\n\n只做一件事：")
     p_runtime = dest / "references/runtime.md"
     write(p_runtime, section(read(p_runtime), "### 更新 skill 本体", "### 检查状态", "### 更新技能\n\n请通过 WorkBuddy 技能市场管理此版本。"))
     write(p, text)

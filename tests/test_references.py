@@ -94,10 +94,14 @@ class ReferenceTests(unittest.TestCase):
         self.assertTrue((LIB / "visual-cases/shared/gsap.min.js").is_file())
         self.assertTrue((LIB / "visual-cases/shared/clip/clip.js").is_file())
         self.assertTrue((LIB / "visual-cases/shared/art-motion/engine.js").is_file())
-        self.assertTrue((SKILL / "animation-library/pose.mjs").is_file())
-        for guide in ["animation-library", "visual-review"]:
-            self.assertIn("references/"+guide+".md", (SKILL/"SKILL.md").read_text(encoding="utf-8"))
-            self.assertTrue((SKILL/"references"/(guide+".md")).exists())
+        self.assertFalse((SKILL / "animation-library").exists())
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        docs = ["onboarding", "runtime", "performance", "art-direction-service", "media", "preview"]
+        for guide in docs:
+            self.assertIn(f"references/{guide}.md", skill)
+            self.assertTrue((SKILL / "references" / f"{guide}.md").is_file())
+        self.assertEqual({p.name for p in (SKILL / "references").glob("*.md")},
+                         {f"{name}.md" for name in docs})
 
 
 if __name__ == "__main__":

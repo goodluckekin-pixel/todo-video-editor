@@ -103,7 +103,7 @@ class ReviewTests(unittest.TestCase):
     def test_guides_are_linked_and_packaged(self):
         root = ROOT / "skills/todo-video-editor"
         skill = (root / "SKILL.md").read_text(encoding="utf-8")
-        for name in ["directing", "sound-design", "motion-design"]:
+        for name in ["runtime", "media", "preview", "art-direction-service"]:
             path = f"references/{name}.md"
             self.assertIn(path, skill)
             self.assertTrue((root / path).is_file())

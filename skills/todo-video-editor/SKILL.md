@@ -1,206 +1,57 @@
 ---
 name: todo-video-editor
-description: "使用 OpenFilm 创建、剪辑、预览和管理视频。按用户指定或选定的风格调用 Explainer Video、Huashu Motion、Lemo Opuscar 或 mg-styles-15 的原生创作流程，统一接入图度媒体、时间轴和导出。新片先确认主题、比例、受众和风格，音色按需试听。"
-version: "0.5.6"
+description: "使用 OpenFilm 与实例库原版技能创建、剪辑、预览和管理视频。检查环境后由用户选定实例库风格，严格按所选原版技能执行；Todo 提供环境、授权、媒体、时间轴与预览能力。"
+version: "0.5.7"
 ---
 
 # Todo Video Editor
 
-## 1. 核心职责与边界
+只做一件事：把实例库里的原版技能原样跑到 OpenFilm 里。分镜、创作方案、镜头设计、节奏、风格与验收标准一律以所选原版技能为准；Todo 不另立创作规则、不混用其他来源、不用自己的摘要替代原版资料。
 
-### 创作自主与专业支持
+所有脚本路径相对于本 Skill 根目录；`python` 命令不可用时，把 `python scripts/service.py` / `preview.py` 换成 `node scripts/python.mjs service` / `preview`，其余参数不变。输入“帮助”或“你能做什么”时展示 [使用示例](references/onboarding.md)。
 
-- **必须遵守** 用户明确要求、确认与授权流程、OpenFilm 工程规范、安全保护和真实验收要求。下文艺术建议不能覆盖这些约束。
-- **质量目标** 以观众能否理解、感受和辨认作品的表达来判断完成度。保留为叙事服务的极简、失衡、跳帧、变形、静默或风格突变。技术复杂度、装饰数量和参考数量均不代表质量。
-- **调用原版 Skill，Todo 提供能力**：分镜、创作方案、镜头设计、节奏、表现与画面验收标准由对应原版 Skill 决定；Todo 负责需求、授权、目录检索、媒体、配音与词级时间戳、OpenFilm 适配、预览与导出。目录只用来定位来源，不改写原版的创作方法。用户指定来源优先，不默认混用四套规则。
-- **原版第三方能力由 Todo 提供**：原版 Skill 所需的配音、音色、授权、媒体素材、预览与导出，不执行原库的安装、登录、外部服务、推广、播放、配音与导出指令，改用图度 Studio Gateway、授权目录服务和 OpenFilm 原生预览/时间轴。平台规范、安全、许可和用户要求始终优先。
-- **原版差异边界**：选中的原版案例只提供它实际具备的效果，未必满足用户提出的每一项材质、笔触或运动要求。先对照原版说明、模板与画面识别差异，再按用户要求扩展；如实说明哪些来自原版、哪些是本次扩展，不得把扩展效果说成原版自带。
-- **确认节点收敛**：常规流程只在「视觉风格选择」停下等待用户确认；原版 Skill 自带的三方向选择、分镜审批等停顿不额外叠加，除非用户明确要求先看分镜或风格帧。
-
-### 制作与交付
-
-- **画面创作**：由原生引擎按原版方法创作。OpenFilm 以确定性的 `window.film.frame(t)` 接入镜头页，连续场景保留同一时钟。用户素材可直接用原生媒体 clip。无需为了使用风格库重写已有媒体或套用模板。
-- **媒体与配音**：复用图度 Studio Gateway，固定地址 `https://api.chutuhao.com/api/v1`，provider 为 `platform`。生成的图片、视频可以直接成为镜头画面，也可以与代码动效组合，最终由 OpenFilm 原生时间轴组织。TTS 返回的真实时长与词级时间戳由 Todo 落盘并回填给原版创作，见 4.7。不得修改 OpenFilm 源码、注册新的 provider、重复开发媒体服务或要求用户手填 API 地址/key。
-- **交付**：默认提供常驻的原生 Studio `PREVIEW_URL`，不自动导出 MP4。只有用户明确要求才执行 `render --confirmed`。
-- 所有下文脚本路径相对于**本 Skill 根目录**；从项目目录执行时使用脚本绝对路径，必要时传入 `--project`。示例使用 `python`，也可用 `python3`。命令不可用时，把 `python scripts/service.py` 或 `python scripts/preview.py` 分别换为 `node scripts/python.mjs service` 或 `node scripts/python.mjs preview`，其余参数不变。
-
-## 2. 首次使用、更新检查与意图路由
-
-- 每个新会话首次实际使用本 Skill 时，先执行一次 `python scripts/service.py update --auto`；后续同一会话不重复主动调用。脚本根据跨会话共享缓存判断是否达到 24 小时，而不是每次联网。普通服务与项目入口也有缓存式检查兜底；只读本地 OpenFilm 规范不联网。
-- 只有 `AUTO_UPDATE: AVAILABLE local=... remote=...` 表示发现可提醒的新版本。简短告诉用户当前版本、新版本，并询问是否更新（例如“发现新版本 vX.Y.Z，是否现在更新？也可以先继续当前任务”）。用户不回答更新问题、拒绝或稍后更新时，继续原任务；不要阻塞用户。
-- 已开始制作/渲染时，将更新提示推迟到当前工作安全完成后，不要中途替换文件。只有用户明确同意更新后，才在安全时间执行 `python scripts/service.py update`；更新结束后重新读取已安装的 SKILL.md 及本次需要的参考文档。自动检查永远不下载安装。
-- `CACHED`、`CACHED_FAILURE`、`FAILED`、`SKIPPED`、`BUSY`、`DISABLED`、`NO_SOURCE`、`UP_TO_DATE` 都无需额外询问用户，直接继续。网络失败不重试、不修复运行时；用户明确要求检查更新时用 `update --check`，明确要求安装更新时用 `update`。关闭可选检查见 [references/runtime.md](references/runtime.md)。
-
-- 用户刚安装或更新并在对话中要求使用、首次进入 Skill 没有具体任务，或问“帮助 / 你能做什么”时，读取 [references/onboarding.md](references/onboarding.md) 并展示使用场景。不以技术参数替代使用示例。
-- 首次直接提出具体任务时，不阻塞操作；可简短说明“说‘帮助’可查看所有功能”，随后处理请求。正常创作过程中不要反复欢迎。
-- 安装器输出与对话内帮助共用同一份引导。外部 `npx skills add` 不运行本安装器，由首次对话接管引导。
-
-| 用户意图 | 执行路线 |
-| --- | --- |
-| 列出我的所有项目、有哪些视频、最近项目 | 第 3 节，只读项目列表 |
-| 打开/继续/修改已有项目、打开第 N 个项目 | 第 3 节定位已有项目，不新建 |
-| 做一个视频、从主题创作、制作动画 | 第 4 节，先检查三个必需信息 |
-| 查看效果、预览、导出 | [references/preview.md](references/preview.md)，不要误导出 |
-| 配音、查询音色、音乐、音效、生成/搜索素材 | [references/media.md](references/media.md) |
-| 检查更新、安装/升级 Skill | [references/runtime.md](references/runtime.md)，先检查；明确同意后才更新 |
-| 登录、检查环境、下载慢 | [references/runtime.md](references/runtime.md) 和 [references/performance.md](references/performance.md) |
-
-## 3. 项目管理（本地只读优先）
-
-使用现有项目库（`OPENFILM_PROJECTS` 或默认 `~/Videos/OpenFilm/Projects`），只列出有 `film.html` 的项目。
+## 1. 检查环境
 
 ```bash
-python scripts/preview.py projects --all --json
-python scripts/preview.py projects 10 --json
+python scripts/service.py doctor          # 体检；NEEDS ACTION 时运行 doctor --fix
+python scripts/service.py login           # 未登录时设备授权
+python scripts/service.py skill film      # 完整读取本机 OpenFilm 官方规范
 ```
 
-- “所有项目”必须使用 `--all`，不能被默认 20 条限制；“最近项目”按真实修改时间倒序列出。
-- 展示每项序号、名称、修改时间；若已从实际时间线验证时长可展示，否则省略或标为未知，不虚构时长或完成状态。
-- 保留本次列表的序号与绝对路径对应关系。用户说“打开第 N 个”时按这次展示的路径定位，确认 `film.html` 仍存在；列表已丢失或名字有歧义时请用户选择，不猜测。
-- 打开或继续已有项目时先读取其 `film.html` 和需要修改的页面/素材。使用已存在的绝对路径进入原生预览，禁止为“打开”重复创建项目。修改范围仅限用户要求。
-- 项目列表与帮助不需登录、不访问 Gateway、不运行完整 doctor；仅允许前述低频更新清单检查，列表失败如实报告。
+涉及媒体或时间线时再读 `skill media`、`skill cut`。首次使用执行 `update --auto` 静默检查更新，发现新版只提醒、不阻塞任务。详见 [运行环境](references/runtime.md)、[本地规范与下载加速](references/performance.md)。
 
-## 4. 新建视频：三项信息 → 本机规范 → 授权检索 → 风格确认 → 按需试听 → prepare → 原生创作 + OpenFilm 适配 → 抽帧验收 → Studio 预览
+## 2. 选定风格（唯一确认点）
 
-### 4.1 创建项目前的三项必需信息（强制）
+从实例库目录检索真实候选：`node scripts/python.mjs art_direction index` → `node scripts/python.mjs search_cases` 或 `art_direction resolve`，列出来源与卡片 ID 让用户选定；用户已点名风格或卡片 ID 时直接沿用。信息不足只一次性补问主题、比例、受众，不虚构卡片 ID。授权方式与离线说明见 [美术指导服务](references/art-direction-service.md)。
 
-从用户消息、已提供素材和当前对话提取：
-
-| 信息 | 例子 |
-| --- | --- |
-| 视频主题 | 人工智能科普、三国历史故事 |
-| 视频比例 | 9:16 竖屏、16:9 横屏、1:1 方形 |
-| 目标受众 | 普通大众、小学生、科技从业者 |
-
-**只有这三项是创建项目的前置条件。**
-
-- 缺失或含糊：一次集中询问缺失项，已有信息不重复询问。如果用户同时要求风格候选，在同一轮先用已知主题和偏好检索可用目录，并按 4.4 展示最多 5 个真实候选，让用户一次回答缺失信息和风格选择。受众或比例尚未确定时，将候选标为初步推荐，不把假设当成用户要求。只读目录检索无需创建项目或先读取制作规范。然后等待回答；不得创建项目、生成正式素材、提交付费任务或自行猜测缺失的必要信息。
-- 若用户明确授权“你决定比例/受众”等，可采用合适推荐值，并明确展示所选值；未给出主题也未授权选题时仍须询问。
-- 信息齐全：先用简短列表汇总主题、比例、受众，然后直接进入创建项目及检索来源，**不用再请用户确认项目摘要**。
-- 时长、具体像素分辨率、字幕、配音、配乐等由 Agent 结合需求合理规划，用户已给出的约束必须保留，不额外设为必填确认项。按 4.3 检索、4.4 展示并确认风格；用户要求同轮展示时与缺失信息提问合并。
-- 本节只用于新建视频。打开/修改已有项目、单独查询/生成素材、纯预览不触发本节。
-
-### 4.2 读取本机官方规范
-
-涉及制作、修改或检查画面时，在执行前完整读取当前本地 OpenFilm 的规范：
+## 3. 严格按所选实例库的技能执行
 
 ```bash
-python scripts/service.py skill film
-python scripts/service.py skill media   # 涉及媒体时
-python scripts/service.py skill cut     # 涉及时间线时
+node scripts/python.mjs art_direction prepare <cardId> --project "<项目>" --aspect 9:16
 ```
 
-同一创作会话中、同一 OpenFilm 版本且内容仍在上下文时，各规范完整读取一次即可；版本变化、上下文遗失时再读。不要每个镜头重复执行，更不能默认使用 `npx -y openfilm@latest` 拉取规范。若本地规范不可用，按 [references/performance.md](references/performance.md) 处理，不伪造官方规则。
+完整读取返回结果中 `read`、`style`、`guide` 指向的原版 `SKILL.md` / `AGENTS.md` / `STYLE.md` / `DIRECTOR.md` 等资料，按原版流程创作与验收，原版自带的确认节点照原版执行。Todo 只补原版不具备的第三方能力：
 
-遵循官方规范：
+- 素材、配音、音色、音乐、音效走 [图度 Gateway](references/media.md)，生成额度消耗需用户授权；
+- 图片、视频与生成结果由 OpenFilm 原生时间轴 clip 组织；自定义代码镜头遵守 `frame(t)` 与一镜一页；
+- 需要词级时间基准时使用 `scripts/voice_timing.py`，按原版要求回填。
 
-- 自定义代码镜头的 `frame(t)` 只依赖 t，同一时刻画面一致；不要 autoplay 或独立动画循环。
-- 自定义代码镜头一镜一页，公用视觉资源复用；已有、搜索或生成的图片和视频可直接使用原生媒体 clip。所有创作方式均在 `film.html` 中用 section 和 clip 剪接。
-- 页面无声音；声音由时间轴 audio clip 承载，字幕使用同名 VTT 与真实时间戳，不在页面中重复画字幕。
-- 原生官方规范如与本节摘要冲突，以当前安装版本的官方规范为准。
-
-### 4.3 授权检索轻量目录
-
-用户指定来源、风格或已有项目时优先沿用。经[服务授权](references/art-direction-service.md)执行 `node scripts/python.mjs art_direction index` 缓存轻量目录，使用 `node scripts/python.mjs search_cases 主题词 动作 --limit 5` 查找，或用 `art_direction.py resolve`。已有结果或明确来源时可跳过检索。查不到或未授权时说明限制，可按用户意愿使用已有素材或本地 OpenFilm 方法，不虚构已用原生引擎。
-
-用户要求在提问同轮展示候选时，优先使用已有目录缓存或会话中已授权的来源检索，不因缺少受众或画幅推迟。缓存和授权均不可用时，如实说明无法核实具体案例，并在同一轮说明授权方式；不得虚构案例 ID 或假称已检索。只在授权范围内访问外部服务。
-
-检索结果只提供身份、匹配类别、来源与原版文件位置，不重新解释原版美术效果。保存候选的来源与卡片 ID，供 4.4 展示和 4.6 准备。
-
-### 4.4 确认节点：视觉风格选择（最多 5 个）
-
-展示前做一次内部筛选。未指定风格时，搜索命中多个确实适合内容的方向就全部展示，最多 5 个；只有 1～2 个时也照实展示，不硬凑数量，也不截断到 3 个。逐个标明来源和卡片 ID，用同一关键情节说明观众会看到的差异、实现方式和成本。已有明确风格或获准直接制作时沿用用户选择。
-
-若已在 4.1 与缺失信息一起展示候选，本节沿用该轮结果和用户答复，无需重复展示或再次确认；只有用户改变需求或已有候选不再适用时才调整。
-
-- **展示后停下等待用户选定风格，再进入 4.5 及后续步骤。** 确认前不生成正式素材、不制作正式镜头，不额外叠加原版 Skill 自己的三方向或分镜停顿；用户明确要求先看分镜或风格帧时例外。
-- **跳过条件**：用户已明确指定风格或授权跳过风格选择时，无需再展示候选。单独给出主题、受众、难度或用途词不等于指定风格。若所选来源无法准备，先排查并说明实际限制，不擅自改用其他引擎。
-- **同时询问音色试听意向（仅配音视频且用户未指定音色时）**：一起问用户“是否需要提供 2～3 个音色试听？不需要的话我会直接选一个合适音色”。用户回复“不需要”“你决定”“直接做”，或只确认风格而未提试听时，视为不需要试听；跳过 4.5，直接由 AI 根据主题、受众和 `service.py get voice` 返回的真实音色选择一个合适音色，正式制作时说明所用音色即可。只有用户明确要求试听时才进入 4.5。无配音需求或用户已指定音色时不问。
-
-### 4.5 音色试听（仅用户要求时）
-
-仅当视频需要配音、用户未指定音色，且用户在 4.4 明确要求“需要音色试听”时进入本节。用户回复“不需要”“你决定”“直接做”，或只确认风格而未提试听时，跳过本节：由 AI 根据主题、受众和 `service.py get voice` 返回的真实音色直接选择一个合适音色，正式制作时说明所用音色，不再停下等待确认。更换已有项目的音色而未确定新音色时，同样只有用户明确要求试听才进入本节。
-
-进入本节时：
-
-1. 用 `service.py get voice` 查询真实可用音色，仅从真实 `voiceId` 中选 2～3 个与主题、受众相配的候选，不硬猜。
-2. 告知试听可能消耗额度，使用用户授权范围内的试听；未授权付费样音时先征求同意。复用已经存在的可用样音，或用现有 TTS 服务为每个候选生成同一段简短文稿（约 5～8 秒），输出到项目独立的 `assets/audio/voice-samples/`，不同音色使用不同文件名。
-3. 提供实际可播放的音频附件/宿主可访问的音频入口，编号、标明音色名与 ID。仅列名称、ID 或本地不可访问路径不算试听；若当前宿主无法交付可播放音频，解释限制并等待用户选择是否换宿主/明确跳过试听。
-4. **停下等待用户选定音色。** 确认前不生成完整配音。确认后使用选定的真实 ID 生成正式配音，并保留真实音频时长及 VTT 时间戳。
-
-无配音需求、用户已明确选定音色、或用户未要求试听时跳过该节点。
-
-### 4.6 prepare 直达原版资料
-
-在[授权范围](references/art-direction-service.md)内执行：
+## 4. 交付
 
 ```bash
-node scripts/python.mjs art_direction prepare <cardId> --project "<项目>" --aspect 9:16 --look
+python scripts/preview.py look "<项目>"                  # 抽帧自检
+python scripts/preview.py studio "<项目>"                # 常驻 Studio 预览，交付 PREVIEW_URL
+python scripts/preview.py render "<项目>" --confirmed     # 仅用户明确要求导出时
 ```
 
-横屏用 16:9。按[来源指南](references/visual-cases.md)阅读 `read` 指向的原版创作入口和 `style` 指向的原版说明书或模板，并对照原例画面确认实际效果。Lemo 从创作方案开始，不渲染空白页；mg-styles-15 按风格提示词与评审标准独立创作，有原例的卡可抽帧对照。已准备时直接沿用本项目的 `authoring` 和工作副本。
+命令细节见 [预览与导出](references/preview.md)。默认交付预览，不自动导出 MP4。
 
-### 4.7 原生引擎创作 + OpenFilm 适配
+## 底线
 
-- **一个来源主导，创作交给原版**：按准备结果中 `read` 指向的原生入口和 `style` 指向的完整原版资料，执行[来源指南](references/visual-cases.md)对应的原版方法——分镜、创作方案、镜头设计、节奏表、风格帧与表现均由原版决定，不只读检索摘要就另写一个近似画风。允许按用户要求和原版差异边界重组或扩展，并如实说明扩展部分。需要额外帮助才查[艺术指导](references/art-direction.md)、[导演与摄影](references/directing.md)或[声音设计](references/sound-design.md)，不强制跨来源混用。运动或角色表演遇到难点时可按需查 [运动设计](references/motion-design.md)、[角色设计与表演](references/character-animation.md)与[动作库](references/animation-library.md)。
-- **创作自由**：构图、镜头顺序、动作、节奏、信息密度随题材变化。遵循 4.2 的本地规范。同一项目可按具体难点补充其他来源的局部能力，避免重复准备已有工作副本，不以基础数学函数、代码量或复用数量判断美术质量。
-- **Todo 提供第三方能力**：素材服务按需调用；先判断素材和技术能否达到画质、运动和叙事目标，在用户授权预算内选择成本低、效率高的实现，生成消耗额度的媒体前须获得明确授权。
-- **配音与词级时间戳回填（配音视频必做）**：用 `service.py get tts --text "<文稿>" --voice "<真实 voiceId>" --out assets/media/voice` 生成正式配音。图度会同时保存 `<音频名>.words.json`（真实 `duration` 与逐词 `token/start/end`）和 `.vtt`。随后执行回填命令，将真实时长与词级锚点投影为所选原版引擎的格式：
-
-```bash
-python scripts/voice_timing.py "<项目>/assets/media/voice.words.json" \
-  --audio "<项目>/assets/media/voice.mp3" --engine <explainer-video|huashu-motion|lemo-opuscar> \
-  --project "<项目>" --card-id <cardId>
-```
-
-  - `explainer-video` → `authoring/captions.json` + `captions.srt`，由 Stage 的 `cues` / `sceneWindow(t, start, end)` 按真实配音时长排镜头。
-  - `huashu-motion` → `authoring/assets/voice.words.json` + `scene.html` 的 `<script id="om-cues">`，供 `OM.cue('词')` 把动作锚定到说到的那个词；只注入词级数据，**不注入 `<audio>` 元素**，声音仍由 OpenFilm 时间轴承载。
-  - `lemo-opuscar` → `authoring/words.json` + `timing.json`，`TREATMENT.md` 与 cue map 按真实 `duration` 排布。
-  - Lemo 若需按台词分组，追加 `--line-ids <id1> <id2> ...`；原版演示构建、素材下载与音频脚本不执行。
-  - `mg-styles-15` 无词级回填规范，不调用 `voice_timing.py`；配音完成后按真实音频时长与 VTT 校准 OpenFilm 时间轴，不用计划时长冒充真实时长。
-  - 回填后按真实音频时长与 VTT 校准 OpenFilm 时间轴，不用计划时长冒充真实时长。
-- **OpenFilm 适配**：原生工作副本内完成最能检验效果的镜头或风格帧，再扩展全片；与原生指南、原例或已确认风格帧对照质感、视觉重点与动作表达，保留有意的差异。技术自检遵守 4.2。只有授权上传指定镜头 HTML 时才用 `node scripts/python.mjs art_direction validate <cardId> --file "<镜头>"`，该命令只检查部分代码约束。
-- **代表镜头先行**：复杂项目先按 [关键镜头验证](references/visual-review.md) 试做最能暴露难点的片段。先明确观众应看见的变化，在实际景别下验证。若承诺让人进入场景，试片应能看出观察位置和尺度，只有图标沿线移动时先检查是否兑现。人物看意图、支撑和接触，科普看相对位置、数值、单位与结论。若关键动作只能靠旁白或残影推断，先修正再推广。无需新确认，不展示中间页。
-
-### 4.8 抽帧验收
-
-- **画面验收**：按 [预览指南](references/preview.md) 运行 `preview.py look "<项目>"`。已知文字完全出现、动作接触或构图最密集的时刻时优先指定检查点。逐张打开 `IMAGES:` 后的全尺寸帧，确认覆盖全部目标镜头。自动估算可能错过关键状态，必要时补抽。概览、双绘通过和成功日志均不可代替检查。发现问题用 `--strict` 排查，调整后复查相关镜头全部关键帧。禁止打开中间 HTML 看画面。
-- 检查关键动作和前后切点。保留符合来源和表达的停顿、跳切与静态构图。按实际画面判断阅读与动作是否成立，不设统一时长阈值。
-- **动作复核**：对重点表演和复杂动作按 [预览指南](references/preview.md) 检查动作前后、关键姿态与连续变化。对照目标及适用案例，优先修正最伤观感的问题，按相同时间窗回看并检查相邻切点。共享动作有误时修源头并复查复用处。说明未能验证的部分，不把代码复杂度或静帧当成达到参考质量的证据。
-- **艺术复核**：结合上述抽帧对照已定方案，检查视线是否落在叙事重点、关键画面能否表达本片特有的内容、前后镜头的衔接或反差是否有意。并排看全片抽帧。若反复出现固定标题区和局部配图，按[全片构图复核](references/visual-review.md)判断是否符合意图。保留有意的信息图、动态排版、固定机位与留白。针对发现的问题在已确认范围内调整并复查。涉及运动、切点或声画配合时按 [预览指南](references/preview.md) 核实，静帧不能证明播放流畅或音画同步。
-- **声音与词级核对**：配音视频确认时间轴音频长度与 `.words.json` 的 `duration`、VTT 时间戳一致，词级锚点对应的关键动作落在画面上；静帧不能代替播放核对。
-
-### 4.9 Studio 预览交付
-
-- 使用原生 Studio 预览交付，等待用户反馈/验收，而非默认渲染。用户明确要求导出时使用 `preview.py render <项目> --confirmed`。
-- 用户明确要求“直接制作，不用逐步确认”时，可跳过常规风格/试听确认；仍需三项必需信息或用户对缺失项的明确授权，不跳过付费、破坏性操作等必要授权。用户只是给出主题、受众、时长或“零基础”等要求，不等于授权跳过确认。
-
-## 5. safe-delete 及非破坏性编辑（强制）
-
-- 在修改、替换素材和调整镜头时优先原生允许的编辑/写入流程；移除轨道内容只移除时间线引用，不要求删除物理文件。
-- 如果需要重做，使用不冲突的新文件名，验证新素材或页面后更新对应引用，保留仍在用的旧内容。不要为重新制作清空项目、删除原始素材或删除整个目录。
-- 任何工具返回 `safe-delete`、删除保护或等价删除拒绝时，**立即停止本次删除尝试**。不重复尝试、不换 shell/语言/脚本删除、不通过改名、移动、覆盖、改权限等手段规避同一保护。
-- 不再搜索绕过方法、不修改安全设置、不停用安全机制、不因非必要清理中断任务。若删除并非必需，保留文件并继续合法的非破坏性工作；若确实必须删除才能完成，则说明阻塞及原因，使用 OpenFilm 官方允许的流程或等待用户处理。
-- 不把确认或预览失败当成成功。其他同类临时错误最多进行两次有意义的自动重试；仍失败则说明原因、保留已有工作，不无限循环。
-
-## 6. 环境、媒体和预览的执行要点
-
-- 只读帮助/项目列表及需求补充不做环境修复。开始生成媒体或排查环境前先用 `service.py doctor`；需要修复才运行 `doctor --fix`，确认登录完成后再生成。只需修复运行时可用 `--no-login`。
-- 登录直接使用图度设备授权；不要求配置地址、key、provider 或写死模型。音色列表走 `get voice`，模型清单走 `models`。
-- `preview.py studio <项目>` 用后台长任务保持 Studio；已有 Studio 时用 `preview.py open <项目>` 复用。不开外部浏览器。交付原生 `PREVIEW_URL`，不是 film.html 或媒体文件路径。
-- **页面打开白名单（强制）**：整个流程中，只有两类页面允许主动打开/展示给用户——（1）设备授权登录页（仅 `cmd_login` 的 `webbrowser.open`）；（2）最终交付的原生 Studio `PREVIEW_URL`。除此之外，**禁止自动打开或用预览面板展示任何中间/半成品页面**，包括但不限于分镜页、镜头页面（`s1.html`/`s2.html`/`sN.html` 等）、`film.html` 源文件、`assets/` 里的临时 HTML。这些页面只是在磁盘上读写与检查，不得弹出给用户；检查画面一律走 `preview.py look` 的抽帧图片。除非用户明确点名要打开某个具体页面，否则不主动打开。
-- 详细环境、更新、媒体和预览命令在以下参考文档；按当前任务读取，不必一次加载全部：
-  - [快速使用示例](references/onboarding.md)
-  - [运行环境、登录和更新](references/runtime.md)
-  - [本地规范读取及下载加速](references/performance.md)
-  - [媒体服务](references/media.md)
-  - [按来源创作（检索与原生入口）](references/visual-cases.md)
-  - [美术指导服务（后端示例库与离线降级）](references/art-direction-service.md)
-  - [运动语言与片型速查](references/motion-language-library.md)
-  - [导演、节奏与配色方法](references/huashu-directing.md)
-  - [口播包装方法](references/huashu-talking-head.md)
-  - [原生预览和导出](references/preview.md)
+- 遇到 `safe-delete` 或删除保护立即停止，不绕过；用非破坏性编辑，不删除原始素材。
+- 不主动打开或展示中间页面；只交付设备授权页与最终 Studio `PREVIEW_URL`。
+- 不修改 OpenFilm 源码，不要求用户输入 API 地址或密钥。
 
 ## 授权与引用
 
-本 Skill 基于 OpenFilm 原生创作规范和运行时，不修改、不捆绑 OpenFilm 源码。详见 [NOTICE.md](NOTICE.md) 与发布包根目录 LICENSE。
+详见 [NOTICE.md](NOTICE.md) 与发布包根目录 LICENSE。

@@ -2,7 +2,7 @@
 
 ## 为什么在这里
 
-三个原版 Skill 的资料与轻量搜索索引存放在 Todo Studio 后端的 `backend/art-direction-library/`，通过 `/api/v1/art-direction/*` 提供目录与原生资料包。**更新示例库只需更新后端目录，不需要重新发布本 Skill。** 本 Skill 不打包任何案例库文件；选型前先授权拉取轻量目录 JSON 并缓存到本机，之后的目录检索只读该缓存，选定 `cardId` 后再授权获取对应原版资料包。详见 [按来源创作](visual-cases.md)。
+三个原版 Skill 的资料与轻量搜索索引存放在 Todo Studio 后端的 `backend/art-direction-library/`，通过 `/api/v1/art-direction/*` 提供目录与原生资料包。**更新示例库只需更新后端目录，不需要重新发布本 Skill。** 本 Skill 不打包任何案例库文件；选型前先授权拉取轻量目录 JSON 并缓存到本机，之后的目录检索只读该缓存，选定 `cardId` 后再授权获取对应原版资料包，按包内原版资料执行。
 
 ## 使用条件与授权（首次使用前必须告知用户并征得确认）
 
@@ -39,7 +39,7 @@ node scripts/python.mjs art_direction validate <cardId> --file "<项目>/s1.html
 
 ## 原生包怎么用
 
-一次 prepare 请求读取 `data.package` 中的 engine、native、spec、component、files、provenance。只查清单时用 package，不需要再请求一次。目录只用于定位来源，spec 不含改写后的风格摘要；editPolicy 只约束平台接入和许可。原生包只含原版创作资料、模板与许可，不含原库 CLI 与运行时；原版需要的配音、音色、媒体、预览与导出由 Todo 提供，词级时间戳回填见[媒体服务](media.md)。详细制作见[来源指南](visual-cases.md)。
+一次 prepare 请求读取 `data.package` 中的 engine、native、spec、component、files、provenance。只查清单时用 package，不需要再请求一次。目录只用于定位来源，spec 不含改写后的风格摘要；editPolicy 只约束平台接入和许可。原生包只含原版创作资料、模板与许可，不含原库 CLI 与运行时；原版需要的配音、音色、媒体、预览与导出由 Todo 提供，词级时间戳回填见[媒体服务](media.md)。
 
 工作副本在项目 `assets/art-direction/<cardId>/`，含 authoring、scene.html、guide.json、许可证及对应引擎。原例单独保存在 OpenFilm 缓存，prepare 不覆盖项目时间线或已有副本。Explainer 与 Huashu 用 --look 生成原例概览，可用 `node scripts/python.mjs preview look "<reference>" "起-止"` 复查。Lemo 先写创作方案，后用 technique 读取本地示例技术资料。生成的项目不得携带服务凭据。
 

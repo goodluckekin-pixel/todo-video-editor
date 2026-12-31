@@ -82,7 +82,7 @@ SOFTWARE.
 
 ## 引用了 huashu-motion（视觉参考案例与方法文档）
 
-本 Skill 的后端示例库 `visual-cases/` 收录了 13 个改编自 **alchaincyf/huashu-motion** 0.6.1 的案例（12 个模板 grammar：`huashu-blank`、`huashu-keynote-ui`、`huashu-kinetic-type`、`huashu-kurzgesagt`、`huashu-math-3b1b`、`huashu-object-3d`、`huashu-storytime`、`huashu-talking-head`、`huashu-ui-space`、`huashu-vox-collage`、`huashu-whiteboard`、`huashu-finance-chart`，以及 `huashu-art-showreel`），并在 `references/` 下整合了运动语言库、导演节奏配色与口播包装方法。本 skill 不引入其 `om` CLI、Studio 或渲染管线，仅保留轻量检索索引、原版模板说明与去重后的关键实现代码（`visual-cases/shared/`），并按 OpenFilm 原生规范使用。
+本 Skill 的后端示例库 `visual-cases/` 收录了 13 个改编自 **alchaincyf/huashu-motion** 0.6.1 的案例（12 个模板 grammar：`huashu-blank`、`huashu-keynote-ui`、`huashu-kinetic-type`、`huashu-kurzgesagt`、`huashu-math-3b1b`、`huashu-object-3d`、`huashu-storytime`、`huashu-talking-head`、`huashu-ui-space`、`huashu-vox-collage`、`huashu-whiteboard`、`huashu-finance-chart`，以及 `huashu-art-showreel`）。本 skill 不引入其 `om` CLI、Studio 或渲染管线，仅保留轻量检索索引、原版模板说明与去重后的关键实现代码（`visual-cases/shared/`），并按 OpenFilm 原生规范使用。
 
 huashu-motion 采用 **MIT License**，版权与许可声明原文保留如下：
 
